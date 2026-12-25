@@ -17,7 +17,7 @@ claude plugin marketplace add E-Fredrik/luwes
 claude plugin install luwes@luwes-market
 ```
 
-Then ask: "luweskan tulisan ini" or "make this sound human".
+Then ask: "luweskan tulisan ini" or "make this sound human". You can also name a file: "luweskan esai.pdf".
 
 For Claude on the web, upload [`skills/luwes/SKILL.md`](skills/luwes/SKILL.md) in the Skills settings.
 
@@ -87,18 +87,23 @@ Read these with care:
 |---|---|
 | `skills/luwes/SKILL.md` | The rewriting rules. The website sends the same file. |
 | `skills/luwes/scripts/engine.mjs` | Habit finder and instant tidy, for browser and terminal |
+| `skills/luwes/scripts/pdf.mjs` | Prints the text of a PDF, for the plugin |
+| `files.mjs` | Reads PDF, DOCX, ODT and TXT in the browser |
+| `vendor/pdfjs/` | [pdf.js](https://github.com/mozilla/pdf.js) 6.5.438 by Mozilla, unchanged (Apache 2.0) |
 | `index.html`, `app.mjs`, `i18n.mjs`, `style.css` | The website, no build step |
 
 ```bash
 node skills/luwes/scripts/engine.mjs draft.txt
 ```
 
+Files keep only their text: formatting, pictures and footnotes in Word files are left out. Scanned PDFs need OCR first. The site takes up to 40,000 characters at a time.
+
 Tests: `npm test` and `npm run e2e` (needs Google Chrome).
 
 ## Privacy
 
-The site has no server, tracking or cookies. Your draft stays in the browser tab unless you use an API key, in which case it goes straight to Google or Anthropic. The key is never saved.
+The site has no server, tracking or cookies. Your draft, and any file you open, stays in the browser tab unless you use an API key, in which case it goes straight to Google or Anthropic. The key is never saved.
 
 ## Credits
 
-MIT licensed. The Indonesian pattern catalogue was inspired by [humanizer-indonesia](https://github.com/adhiprib/humanizer-indonesia) by Pribadi Mumpuni Adhi (MIT). Test texts came from [M4](https://github.com/mbzuai-nlp/M4) and C4 and are not included.
+MIT licensed, except `vendor/pdfjs` (Apache 2.0, Mozilla). The Indonesian pattern catalogue was inspired by [humanizer-indonesia](https://github.com/adhiprib/humanizer-indonesia) by Pribadi Mumpuni Adhi (MIT). Test texts came from [M4](https://github.com/mbzuai-nlp/M4) and C4 and are not included.

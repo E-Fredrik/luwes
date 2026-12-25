@@ -1,4 +1,5 @@
 import { analyze, clean, detectLang, missingTerms, secondPassRequest, splitSentences, MIN_WORDS } from './skills/luwes/scripts/engine.mjs';
+import { readFile } from './files.mjs';
 import { EN, MSG, SAMPLE, PROOF } from './i18n.mjs';
 
 const $ = (id) => document.getElementById(id);
@@ -17,6 +18,7 @@ const store = {
 let ui = store.get('ui') || ((navigator.language || 'id').toLowerCase().startsWith('id') ? 'id' : 'en');
 const msg = (key, ...args) => { const m = MSG[ui][key]; return typeof m === 'function' ? m(...args) : m; };
 const say = (text, isError = false) => { statusEl.textContent = text; statusEl.classList.toggle('error', isError); };
+const fileSay = (text, isError = false) => { $('fileNote').textContent = text; $('fileNote').classList.toggle('error', isError); };
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const fmt = (n, d = 0) => n.toLocaleString(ui === 'id' ? 'id-ID' : 'en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 
@@ -30,6 +32,7 @@ function setUi(next) {
   for (const b of document.querySelectorAll('[data-ui]')) b.setAttribute('aria-pressed', String(b.dataset.ui === ui));
   $('proofBody').replaceChildren(...PROOF.map((r) => el('tr', {}, el('th', { scope: 'row', textContent: r[ui] }), ...r.flagged.map((n) => el('td', { textContent: msg('of', n, 18) })))));
   say('');
+  fileSay('');
   render();
 }
 
@@ -114,7 +117,7 @@ const onInput = () => {
   clearTimeout(timer);
   timer = setTimeout(render, 200);
 };
-draft.addEventListener('input', onInput);
+draft.addEventListener('input', () => { dropFile(); onInput(); });
 result.addEventListener('input', onInput);
 $('textLang').addEventListener('change', render);
 $('freeze').addEventListener('input', onInput);
@@ -126,7 +129,7 @@ async function rules() {
   if (!rulesCache) {
     const r = await fetch('skills/luwes/SKILL.md');
     if (!r.ok) throw new Error('rules');
-    rulesCache = (await r.text()).replace(/^---\n[\s\S]*?\n---\n/, '').trim();
+    rulesCache = (await r.text()).replace(/^---\n[\s\S]*?\n---\n/, '').replace(/^- \*\*A file:.*\n/m, '').trim();
   }
   const l = textLang();
   const register = $('register').value === 'casual' ? 'casual' : 'formal';
@@ -179,8 +182,43 @@ $('tidy').addEventListener('click', () => {
   setText(result, clean(draft.value, { lang: $('textLang').value || undefined, casual: $('register').value === 'casual', freeze: frozenTerms() }));
   say(msg(result.value === draft.value ? 'nothing' : 'tidied'));
 });
-$('sample').addEventListener('click', () => { setText(draft, SAMPLE[ui]); setText(result, ''); say(''); });
-$('clear').addEventListener('click', () => { controller?.abort(); setText(draft, ''); setText(result, ''); say(''); draft.focus(); });
+$('sample').addEventListener('click', () => { dropFile(); setText(draft, SAMPLE[ui]); setText(result, ''); say(''); });
+$('clear').addEventListener('click', () => { controller?.abort(); dropFile(); setText(draft, ''); setText(result, ''); say(''); draft.focus(); });
+
+// ---------- files ----------
+let fileJob = 0;
+// Typing, clearing or picking another file makes a slow read out of date.
+const dropFile = () => { fileJob++; fileSay(''); };
+async function openFile(files) {
+  if (!files.length) return;
+  dropFile();
+  if (files.length > 1) { fileSay(msg('oneFile'), true); return; }
+  const mine = fileJob;
+  const name = files[0].name.length > 60 ? `${files[0].name.slice(0, 40)}...${files[0].name.slice(-12)}` : files[0].name;
+  fileSay(msg('reading', name));
+  try {
+    const { text, cut, pages } = await readFile(files[0], draft.maxLength);
+    if (mine !== fileJob) return;
+    controller?.abort();
+    setText(draft, text);
+    setText(result, '');
+    say('');
+    draft.scrollTop = 0;
+    fileSay(cut ? msg('fileCut', name, fmt(draft.maxLength)) : msg('fileDone', name, pages), cut);
+  } catch (e) {
+    if (mine === fileJob) fileSay(msg(`f_${e.kind || 'broken'}`), true);
+  }
+}
+$('pick').addEventListener('click', () => $('file').click());
+$('file').addEventListener('change', (ev) => { const files = [...ev.target.files]; ev.target.value = ''; openFile(files); });
+// Without this, a file that misses the box replaces the whole page.
+const hasFile = (ev) => ev.dataTransfer?.types.includes('Files');
+addEventListener('dragover', (ev) => { if (hasFile(ev)) { ev.preventDefault(); document.body.classList.add('dropping'); } });
+addEventListener('dragleave', (ev) => { if (!ev.relatedTarget) document.body.classList.remove('dropping'); });
+addEventListener('drop', (ev) => {
+  document.body.classList.remove('dropping');
+  if (hasFile(ev)) { ev.preventDefault(); openFile([...ev.dataTransfer.files]); }
+});
 
 // ---------- own API key ----------
 class ApiError extends Error { constructor(kind, detail) { super(kind); this.kind = kind; this.detail = detail; } }
@@ -240,7 +278,8 @@ $('apiForm').addEventListener('submit', async (ev) => {
   const mine = new AbortController();
   controller = mine;
   let timedOut = false;
-  const limit = setTimeout(() => { timedOut = true; mine.abort(); }, 180000);
+  const wait = () => setTimeout(() => { timedOut = true; mine.abort(); }, 300000);
+  let limit = wait();
   $('runApi').disabled = true;
   $('cancelApi').hidden = false;
   say(msg('working'));
@@ -260,6 +299,8 @@ $('apiForm').addEventListener('submit', async (ev) => {
     setText(result, out.text.trim());
     if (out.cut || $('origin').value === 'own') { say(msg(out.cut ? 'cut' : 'done'), out.cut); return; }
     say(msg('working2'));
+    clearTimeout(limit);
+    limit = wait();
     const second = await p.run(key, $('model').value, await rules(), secondRequest(out.text), mine.signal).catch((e) => { if (e.name === 'AbortError') throw e; return null; });
     if (mine.signal.aborted) throw new DOMException('', 'AbortError');
     if (second?.text.trim() && !second.cut) { setText(result, second.text.trim()); say(msg('done')); }

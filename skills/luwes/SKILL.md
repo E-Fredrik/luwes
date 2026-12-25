@@ -13,6 +13,7 @@ Rewrite the text so it reads like something one person sat down and typed, someo
 - **The writer's own draft** (they say so, or it has typos, loose order, odd but personal wording): light edit only. Fix grammar and spelling, cut repeated words, and leave sentence order and word choice alone. Smoothing a human draft makes it look more machine-made.
 - **One sentence:** if the user points at a single sentence, give three versions of it that differ in structure, not only in words. Say in a few words how each differs.
 - **Check only:** list the habits found, with the sentence, and change nothing. If you can run commands, `node scripts/engine.mjs FILE` in this skill's folder counts them for you.
+- **A file:** read it yourself (a .docx is a zip, its text is in `word/document.xml`). If a PDF will not open, run `node scripts/pdf.mjs FILE` in this skill's folder. Never overwrite the user's file. Rewrite the prose; leave the title page, tables and reference list as they are.
 
 ## Never change
 Facts, numbers, names, dates, quotes, citations, links, the writer's position.

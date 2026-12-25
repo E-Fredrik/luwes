@@ -34,6 +34,7 @@ test('copy prompt carries the rules, the register and the whole draft', async ({
   expect(t).toContain('## Never change');
   expect(t).toContain('AI draft in English. Write in a casual register');
   expect(t).not.toContain('description:');
+  expect(t).not.toContain('pdf.mjs');
   expect(t.replace(/\r/g, '')).toContain(SAMPLE.en);
 });
 

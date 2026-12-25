@@ -32,17 +32,20 @@
 <main>
   <div class="intro">
     <h1 data-i18n="h1">Tulisan AI iramanya rata. Tulisan orang tidak.</h1>
-    <p data-i18n="sub">Tempel naskah Anda. Luwes menunjukkan kebiasaan AI di dalamnya, lalu membantu menulis ulang dalam bahasa Indonesia atau Inggris tanpa mengubah fakta.</p>
+    <p data-i18n="sub">Tempel atau unggah naskah Anda. Luwes menunjukkan kebiasaan AI di dalamnya, lalu membantu menulis ulang dalam bahasa Indonesia atau Inggris tanpa mengubah fakta.</p>
   </div>
 
   <div class="bench">
     <section class="pane" aria-labelledby="draftLabel">
       <div class="panehead">
         <h2 id="draftLabel" data-i18n="draft">Naskah asli</h2>
+        <button type="button" id="pick" data-i18n="pick">Unggah PDF/Word</button>
+        <input type="file" id="file" hidden accept=".pdf,.docx,.odt,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.oasis.opendocument.text,text/plain,text/markdown">
         <button type="button" class="quiet" id="sample" data-i18n="sample">Isi contoh</button>
         <button type="button" class="quiet" id="clear" data-i18n="clear">Kosongkan</button>
       </div>
-      <textarea id="draft" maxlength="20000" spellcheck="false" aria-labelledby="draftLabel" aria-describedby="draftInfo" data-i18n-ph="draftPh" placeholder="Tempel teks di sini, minimal 60 kata supaya bisa dinilai."></textarea>
+      <p id="fileNote" class="filenote" role="status" aria-live="polite"></p>
+      <textarea id="draft" maxlength="40000" spellcheck="false" aria-labelledby="draftLabel" aria-describedby="draftInfo" data-i18n-ph="draftPh" placeholder="Tempel teks di sini, atau tarik berkas PDF, Word, ODT, atau TXT ke halaman ini. Berkas dibaca di browser Anda dan tidak dikirim ke server Luwes. Minimal 60 kata supaya bisa dinilai."></textarea>
       <figure class="rhythm" id="draftRhythm"></figure>
       <p class="info" id="draftInfo"></p>
     </section>
@@ -51,7 +54,7 @@
         <h2 id="resultLabel" data-i18n="result">Hasil</h2>
         <button type="button" class="quiet" id="copy" data-i18n="copy">Salin hasil</button>
       </div>
-      <textarea id="result" maxlength="40000" spellcheck="false" aria-labelledby="resultLabel" aria-describedby="resultInfo" data-i18n-ph="resultPh" placeholder="Hasilnya muncul di sini. Jawaban dari Claude, ChatGPT, atau Gemini juga bisa ditempel di sini untuk dibandingkan."></textarea>
+      <textarea id="result" maxlength="60000" spellcheck="false" aria-labelledby="resultLabel" aria-describedby="resultInfo" data-i18n-ph="resultPh" placeholder="Hasilnya muncul di sini. Jawaban dari Claude, ChatGPT, atau Gemini juga bisa ditempel di sini untuk dibandingkan."></textarea>
       <figure class="rhythm" id="resultRhythm"></figure>
       <p class="info" id="resultInfo"></p>
     </section>
