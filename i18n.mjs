@@ -1,0 +1,100 @@
+// Indonesian lives in index.html. This file holds the English copy and the messages for both.
+export const EN = {
+  title: 'Luwes: make AI text read like a person (Indonesian and English)',
+  skip: 'Skip to the draft box', navHow: 'How detectors work', navProof: 'Test results', navClaude: 'Add to Claude',
+  h1: 'AI writes in an even rhythm. People do not.',
+  sub: 'Paste your draft. Luwes shows the AI habits in it, then helps you rewrite it in Indonesian or English without changing the facts.',
+  draft: 'Your draft', result: 'Result', sample: 'Try a sample', clear: 'Clear', copy: 'Copy result',
+  draftPh: 'Paste text here, at least 60 words so it can be scored.',
+  resultPh: 'The result appears here. You can also paste an answer from Claude, ChatGPT or Gemini here to compare.',
+  modesTitle: 'Choose how to rewrite', textLang: 'Text language', auto: 'Detect automatically', register: 'Style', formal: 'Formal (assignments, reports)', casual: 'Casual (blogs, social media)',
+  m1: 'With your own chat AI', m1d: 'Free, and it makes the biggest difference. Copy a prompt with the Luwes rules and your draft, paste it into any chat AI, then paste the answer into the Result box.', m1b: 'Copy prompt and draft', openIn: 'Open:',
+  m2: 'Right here, with your own API key', m2d: 'Same rules. The key is used only in this tab, goes straight to the provider, and is gone when you close or reload the page.', provider: 'Provider', model: 'Model', m2b: 'Rewrite', cancel: 'Cancel',
+  m3: 'Instant tidy', m3d: 'No AI, runs in your browser. Removes stock phrases, dashes and hidden characters. Good for cleaning up, but in testing it barely changed detector scores.', m3b: 'Tidy',
+  findTitle: 'AI habits found', findNote: 'This score measures writing habits. It is not a verdict. Of 156 human texts it had never seen, it still wrongly marked 9.',
+  thHabit: 'Habit', thHuman: 'Typical human', thAi: 'Typical AI', lgWord: 'typical AI word', lgList: '"A, B, and C" list', lgContrast: '"not X but Y" pattern',
+  howTitle: 'How detectors guess that text is AI', how0: 'ZeroGPT, GPTZero and Pangram do not open up their models. What can be studied is their own published explanations, research papers, and open detectors that work in similar ways. There are three main methods.',
+  how1t: 'How easy the next word is to guess', how1: 'A language model reads the text and measures how surprised it is by each word. AI text is easy to guess because AI picks the most likely word. GPTZero started here, with the terms perplexity and burstiness.',
+  how2t: 'A model trained on millions of examples', how2: 'This is the main method today. ZeroGPT says it uses deep learning trained on internet text, education text and its own AI-made text. Pangram trains on pairs of human and AI writing about the same topic. Models like these have no list of rules, so swapping a few words is not enough.',
+  how3t: 'Scoring each sentence', how3: 'Each sentence gets a score, and those add up to a percentage. That is why one document can be flagged only in part.',
+  how4t: 'Why Indonesian is different', how4: 'In our tests, two detectors trained on English caught only 0 to 5 percent of Indonesian AI text. Two multilingual ones did the opposite and flagged 78 to 100 percent of human writing. Read any score for Indonesian text with care.',
+  sources: 'Sources:',
+  proofTitle: 'Test results, including the failures', proof0: 'Claude Sonnet ran the Luwes rules on 24 new AI texts, 12 per language, on topics that were not used to write the rules. Each detector was set so that it wrongly flags about 5 percent of human blog posts.',
+  pDet: 'Detector', pBefore: 'Flagged as AI before', pAfter: 'After',
+  lim1: 'There is no guarantee of passing. Detectors keep changing, and these were open detectors, not ZeroGPT, GPTZero or Turnitin.',
+  lim2: 'The Indonesian detector that still flags 10 of 12 results also wrongly flags 44 percent of Indonesian Wikipedia articles, so its number is weak evidence.',
+  lim3: 'Writing your own rough draft still works best. The trained detectors flagged none of the 12 human texts in this test.',
+  lim4: 'Read the result before you use it. AI sometimes shifts the meaning, such as "often" becoming "usually".',
+  lim5: 'If your school or employer has a rule about AI, a low score does not replace following it.',
+  insTitle: 'Add it to Claude', ins0: 'For Claude Code, run these two commands in a terminal:', ins1: 'Then just ask, for example "make this sound human" or "luweskan tulisan ini".', ins2: 'For Claude on the web, download the skill file and upload it in the Skills settings:', insDl: 'download SKILL.md',
+  src: 'Source code on GitHub', credit: 'MIT licensed. The Indonesian pattern catalogue was inspired by', credit2: 'by Pribadi Mumpuni Adhi (MIT).',
+};
+
+export const MSG = {
+  id: {
+    of: (a, b) => `${a} dari ${b}`,
+    rhythm: (l) => `Jumlah kata per kalimat: ${l}`, rhythmCap: 'Tiap batang adalah satu kalimat. Makin tidak rata, makin mirip tulisan orang.',
+    short: (w, min) => `${w} kata. Perlu minimal ${min} kata untuk dinilai.`,
+    info: (w, s, n) => `${w} kata, ${s} kalimat. Skor kebiasaan AI: ${n} dari 100.`,
+    low: 'di bawah 50', high: 'di atas 50',
+    m_score: 'Skor kebiasaan AI', m_variation: 'Variasi panjang kalimat', m_lists: 'Daftar "A, B, dan C" per 1.000 kata', m_commas: 'Koma per 1.000 kata', m_asides: 'Kurung, tanda tanya, dan tanda seru per 1.000 kata', m_aiWords: 'Kata khas AI per 1.000 kata',
+    markedDraft: (n) => `Temuan di naskah asli (${n})`, markedResult: (n) => `Yang tersisa di hasil (${n})`,
+    missing: (n) => `Periksa: angka ini ada di naskah tetapi hilang di hasil: ${n}.`, added: (n) => `Periksa: angka ini ada di hasil tetapi tidak ada di naskah: ${n}.`,
+    empty: 'Tempel naskahnya dulu di kotak pertama.', noResult: 'Belum ada hasil untuk disalin.', copied: 'Hasil disalin.',
+    promptCopied: 'Prompt disalin. Tempel ke chat AI, lalu tempel jawabannya ke kotak Hasil.',
+    copyFail: 'Browser menolak menyalin. Pilih teksnya lalu salin manual.', rulesFail: 'Aturan Luwes gagal dimuat. Periksa koneksi lalu coba lagi.',
+    tidied: 'Selesai dirapikan. Untuk perubahan yang lebih besar, pakai chat AI atau API key.', nothing: 'Tidak ada yang perlu dirapikan.',
+    needKey: 'Isi API key dulu.', badKey: 'API key berisi karakter yang tidak wajar. Salin ulang dari halaman penyedianya.',
+    working: 'Sedang menulis ulang. Biasanya kurang dari satu menit.', done: 'Selesai. Baca ulang dan cocokkan dengan naskah asli.', cut: 'Hasil terpotong karena naskahnya terlalu panjang. Coba per bagian.',
+    cancelled: 'Dibatalkan.', timeout: 'Tidak ada jawaban setelah dua menit. Coba lagi atau pilih model lain.',
+    e_network: 'Tidak bisa menghubungi penyedia. Periksa koneksi internet.', e_key: 'API key ditolak. Periksa key dan penyedianya.', e_limit: 'Kuota key ini habis atau permintaan terlalu sering. Coba lagi nanti.', e_noModels: 'Key ini tidak punya model yang bisa dipakai.', e_blank: 'Model tidak memberi jawaban. Coba model lain.', e_other: (d) => `Penyedia menolak permintaan: ${d}`,
+  },
+  en: {
+    of: (a, b) => `${a} of ${b}`,
+    rhythm: (l) => `Words per sentence: ${l}`, rhythmCap: 'Each bar is one sentence. The more uneven, the more it reads like a person.',
+    short: (w, min) => `${w} words. At least ${min} are needed for a score.`,
+    info: (w, s, n) => `${w} words, ${s} sentences. AI habit score: ${n} of 100.`,
+    low: 'below 50', high: 'above 50',
+    m_score: 'AI habit score', m_variation: 'Sentence length variation', m_lists: '"A, B, and C" lists per 1,000 words', m_commas: 'Commas per 1,000 words', m_asides: 'Brackets, question and exclamation marks per 1,000 words', m_aiWords: 'Typical AI words per 1,000 words',
+    markedDraft: (n) => `Found in your draft (${n})`, markedResult: (n) => `Still in the result (${n})`,
+    missing: (n) => `Check: these numbers are in your draft but missing from the result: ${n}.`, added: (n) => `Check: these numbers are in the result but not in your draft: ${n}.`,
+    empty: 'Paste your draft in the first box.', noResult: 'There is no result to copy yet.', copied: 'Result copied.',
+    promptCopied: 'Prompt copied. Paste it into your chat AI, then paste the answer into the Result box.',
+    copyFail: 'Your browser blocked copying. Select the text and copy it yourself.', rulesFail: 'The Luwes rules did not load. Check your connection and try again.',
+    tidied: 'Tidied. For a bigger change, use a chat AI or an API key.', nothing: 'Nothing needed tidying.',
+    needKey: 'Enter an API key first.', badKey: 'The API key has unexpected characters. Copy it again from the provider.',
+    working: 'Rewriting. This usually takes less than a minute.', done: 'Done. Read it through and compare it with your draft.', cut: 'The result was cut off because the draft is too long. Try one part at a time.',
+    cancelled: 'Cancelled.', timeout: 'No answer after two minutes. Try again or pick another model.',
+    e_network: 'Could not reach the provider. Check your internet connection.', e_key: 'The API key was rejected. Check the key and the provider.', e_limit: 'This key is out of quota or sending too many requests. Try again later.', e_noModels: 'This key has no usable models.', e_blank: 'The model gave no answer. Try another model.', e_other: (d) => `The provider refused the request: ${d}`,
+  },
+};
+
+export const SAMPLE = {
+  id: `Kecerdasan buatan semakin sering hadir di ruang kelas, dan menurut saya kehadirannya tidak perlu ditakuti, tetapi juga tidak boleh diterima begitu saja. Di satu sisi, AI bisa menjadi pendamping belajar yang sabar. Siswa dapat bertanya berulang kali tanpa rasa malu, mendapat penjelasan dengan berbagai cara, dan berlatih sesuai kecepatan masing-masing. Bagi guru, AI membantu meringankan pekerjaan administratif seperti menyusun soal atau rubrik penilaian, sehingga waktu mereka bisa dialihkan untuk membimbing siswa secara langsung.
+
+Namun, risikonya nyata. Jika siswa menyerahkan seluruh tugas kepada AI, kemampuan berpikir kritis, menulis, dan memecahkan masalah akan tumpul. Pendidikan bukan sekadar menghasilkan jawaban yang benar, melainkan proses memahami dan bergulat dengan gagasan. Selain itu, jawaban AI kadang keliru namun terdengar meyakinkan, sehingga siswa perlu dilatih untuk memeriksa ulang informasi. Kesenjangan akses teknologi juga bisa memperlebar jarak antara sekolah yang maju dan yang tertinggal.
+
+Karena itu, sekolah perlu menyusun aturan yang jelas: kapan AI boleh dipakai, bagaimana mencantumkannya, dan bagaimana menilai kemampuan siswa secara adil. Yang terpenting, AI harus diposisikan sebagai alat bantu, bukan pengganti guru maupun proses belajar itu sendiri. Dengan pendekatan yang bijak, AI dapat memperkaya pendidikan tanpa mengurangi makna belajar.`,
+  en: `Artificial intelligence is already in our classrooms, whether educators invite it or not. Rather than banning it out of fear, schools should teach students to use it wisely, because the real danger lies not in the technology but in our failure to prepare young people for it.
+
+Used well, AI can be a patient tutor that never tires of a struggling student's tenth question. It can adapt explanations to different learning styles, give instant feedback, and free teachers from grading drudgery so they can spend more time mentoring. For students without access to private tutoring, this could narrow gaps that have persisted for generations.
+
+But the risks are real. If students outsource their thinking, they lose the very skills education is meant to build: reasoning, writing, and persistence through difficulty. A polished essay produced in seconds teaches nothing. Overreliance also threatens critical thinking, since AI can sound confident while being wrong.
+
+The solution is thoughtful integration. Assignments should emphasize process over product, with drafts, discussions, and oral defenses that reveal genuine understanding. Students should learn to question AI outputs, verify claims, and recognize bias.
+
+Ultimately, AI should be a tool that sharpens human minds, not a crutch that replaces them. Teachers remain irreplaceable, offering the empathy, judgment, and inspiration no algorithm can match. Our task is to keep humans firmly at the center of learning.`,
+};
+
+// Texts flagged out of 12 per language. Method in the README.
+export const PROOF = [
+  { id: 'Inggris: detektor terlatih kuat (desklib)', en: 'English: strong trained detector (desklib)', before: 12, after: 6 },
+  { id: 'Inggris: detektor terlatih kedua (fakespot)', en: 'English: second trained detector (fakespot)', before: 12, after: 2 },
+  { id: 'Inggris: Fast-DetectGPT', en: 'English: Fast-DetectGPT', before: 3, after: 0 },
+  { id: 'Inggris: kemudahan kata ditebak', en: 'English: how guessable the words are', before: 7, after: 1 },
+  { id: 'Inggris: pilihan kata', en: 'English: word choice', before: 8, after: 4 },
+  { id: 'Indonesia: detektor terlatih buatan sendiri', en: 'Indonesian: trained detector we built', before: 10, after: 10 },
+  { id: 'Indonesia: Fast-DetectGPT', en: 'Indonesian: Fast-DetectGPT', before: 3, after: 0 },
+  { id: 'Indonesia: kemudahan kata ditebak', en: 'Indonesian: how guessable the words are', before: 5, after: 0 },
+  { id: 'Indonesia: pilihan kata', en: 'Indonesian: word choice', before: 11, after: 4 },
+];

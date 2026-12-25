@@ -1,0 +1,12 @@
+{
+  "name": "luwes-market",
+  "owner": { "name": "E-Fredrik", "url": "https://github.com/E-Fredrik" },
+  "description": "Luwes, a writing editor for Indonesian and English.",
+  "plugins": [
+    {
+      "name": "luwes",
+      "source": "./",
+      "description": "Rewrite AI-sounding Indonesian or English text so it reads like a person wrote it, without changing the facts."
+    }
+  ]
+}

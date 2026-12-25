@@ -1,0 +1,10 @@
+{
+  "name": "luwes",
+  "version": "1.0.0",
+  "description": "Rewrite AI-sounding Indonesian or English text so it reads like a person wrote it, without changing the facts.",
+  "author": { "name": "E-Fredrik", "url": "https://github.com/E-Fredrik" },
+  "homepage": "https://e-fredrik.github.io/luwes/",
+  "repository": "https://github.com/E-Fredrik/luwes",
+  "license": "MIT",
+  "keywords": ["humanizer", "indonesian", "bahasa-indonesia", "english", "writing", "editing"]
+}

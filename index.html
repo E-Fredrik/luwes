@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://api.anthropic.com https://generativelanguage.googleapis.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Luwes: bikin tulisan AI lebih manusiawi (Indonesia dan Inggris)</title>
+<meta name="description" content="Luwes menunjukkan kebiasaan tulisan AI di naskah Anda lalu membantu menulis ulang dalam bahasa Indonesia atau Inggris tanpa mengubah fakta. Gratis.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.mjs"></script>
+</head>
+<body>
+<a class="skip" href="#draft" data-i18n="skip">Langsung ke kotak naskah</a>
+<header class="top">
+  <a class="brand" href="./">
+    <svg viewBox="0 0 34 24" width="34" height="24" aria-hidden="true"><rect x="0" y="9" width="4" height="15" rx="2"/><rect x="6" y="2" width="4" height="22" rx="2"/><rect x="12" y="16" width="4" height="8" rx="2"/><rect x="18" y="6" width="4" height="18" rx="2"/><rect x="24" y="18" width="4" height="6" rx="2"/><rect x="30" y="0" width="4" height="24" rx="2"/></svg>
+    Luwes
+  </a>
+  <nav>
+    <a href="#how" data-i18n="navHow">Cara kerja detektor</a>
+    <a href="#proof" data-i18n="navProof">Hasil uji</a>
+    <a href="#claude" data-i18n="navClaude">Pasang di Claude</a>
+  </nav>
+  <div class="lang" role="group" aria-label="Bahasa / Language">
+    <button type="button" data-ui="id" aria-pressed="true" lang="id">Indonesia</button>
+    <button type="button" data-ui="en" aria-pressed="false" lang="en">English</button>
+  </div>
+</header>
+
+<main>
+  <div class="intro">
+    <h1 data-i18n="h1">Tulisan AI iramanya rata. Tulisan orang tidak.</h1>
+    <p data-i18n="sub">Tempel naskah Anda. Luwes menunjukkan kebiasaan AI di dalamnya, lalu membantu menulis ulang dalam bahasa Indonesia atau Inggris tanpa mengubah fakta.</p>
+  </div>
+
+  <div class="bench">
+    <section class="pane" aria-labelledby="draftLabel">
+      <div class="panehead">
+        <h2 id="draftLabel" data-i18n="draft">Naskah asli</h2>
+        <button type="button" class="quiet" id="sample" data-i18n="sample">Isi contoh</button>
+        <button type="button" class="quiet" id="clear" data-i18n="clear">Kosongkan</button>
+      </div>
+      <textarea id="draft" maxlength="20000" spellcheck="false" aria-labelledby="draftLabel" aria-describedby="draftInfo" data-i18n-ph="draftPh" placeholder="Tempel teks di sini, minimal 60 kata supaya bisa dinilai."></textarea>
+      <figure class="rhythm" id="draftRhythm"></figure>
+      <p class="info" id="draftInfo"></p>
+    </section>
+    <section class="pane" aria-labelledby="resultLabel">
+      <div class="panehead">
+        <h2 id="resultLabel" data-i18n="result">Hasil</h2>
+        <button type="button" class="quiet" id="copy" data-i18n="copy">Salin hasil</button>
+      </div>
+      <textarea id="result" maxlength="40000" spellcheck="false" aria-labelledby="resultLabel" aria-describedby="resultInfo" data-i18n-ph="resultPh" placeholder="Hasilnya muncul di sini. Jawaban dari Claude, ChatGPT, atau Gemini juga bisa ditempel di sini untuk dibandingkan."></textarea>
+      <figure class="rhythm" id="resultRhythm"></figure>
+      <p class="info" id="resultInfo"></p>
+    </section>
+  </div>
+
+  <section class="controls" aria-labelledby="modesTitle">
+    <h2 id="modesTitle" data-i18n="modesTitle">Pilih cara menulis ulang</h2>
+    <div class="settings">
+      <label><span data-i18n="textLang">Bahasa naskah</span>
+        <select id="textLang"><option value="" data-i18n="auto">Deteksi otomatis</option><option value="id">Indonesia</option><option value="en">English</option></select></label>
+      <label><span data-i18n="register">Gaya</span>
+        <select id="register"><option value="formal" data-i18n="formal">Formal (tugas, laporan)</option><option value="casual" data-i18n="casual">Santai (blog, media sosial)</option></select></label>
+    </div>
+    <div class="modes">
+      <div class="mode main">
+        <h3 data-i18n="m1">Lewat chat AI Anda</h3>
+        <p data-i18n="m1d">Gratis dan paling berpengaruh. Salin prompt berisi aturan Luwes dan naskah Anda, tempel ke chat AI mana saja, lalu tempel jawabannya ke kotak Hasil.</p>
+        <button type="button" id="copyPrompt" class="primary" data-i18n="m1b">Salin prompt dan naskah</button>
+        <p class="links"><span data-i18n="openIn">Buka:</span> <a href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">Claude</a> <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT</a> <a href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer">Gemini</a></p>
+      </div>
+      <form class="mode" id="apiForm" autocomplete="off">
+        <h3 data-i18n="m2">Langsung di sini, pakai API key sendiri</h3>
+        <p data-i18n="m2d">Aturannya sama. Key hanya dipakai di tab ini, dikirim langsung ke penyedianya, dan hilang saat halaman ditutup atau dimuat ulang.</p>
+        <div class="settings">
+          <label><span data-i18n="provider">Penyedia</span><select id="provider"><option value="gemini">Google Gemini</option><option value="claude">Anthropic Claude</option></select></label>
+          <label><span>API key</span><input id="key" type="password" autocomplete="off" spellcheck="false" maxlength="300"></label>
+          <label id="modelWrap" hidden><span data-i18n="model">Model</span><select id="model"></select></label>
+        </div>
+        <button type="submit" id="runApi" data-i18n="m2b">Tulis ulang</button>
+        <button type="button" id="cancelApi" class="quiet" hidden data-i18n="cancel">Batalkan</button>
+      </form>
+      <div class="mode">
+        <h3 data-i18n="m3">Rapikan instan</h3>
+        <p data-i18n="m3d">Tanpa AI, langsung di browser. Membuang frasa klise, tanda pisah, dan karakter tersembunyi. Cocok untuk bersih-bersih, tetapi dalam pengujian hampir tidak mengubah skor detektor.</p>
+        <button type="button" id="tidy" data-i18n="m3b">Rapikan</button>
+      </div>
+    </div>
+    <p id="status" role="status" aria-live="polite"></p>
+  </section>
+
+  <section id="findings" class="findings" hidden aria-labelledby="findTitle">
+    <h2 id="findTitle" data-i18n="findTitle">Kebiasaan AI yang ditemukan</h2>
+    <p data-i18n="findNote">Skor ini mengukur kebiasaan menulis, bukan vonis. Dari 156 tulisan manusia yang belum pernah dilihatnya, 9 tetap salah ditandai.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th scope="col" data-i18n="thHabit">Kebiasaan</th><th scope="col" data-i18n="draft">Naskah asli</th><th scope="col" data-i18n="result">Hasil</th><th scope="col" data-i18n="thHuman">Biasanya manusia</th><th scope="col" data-i18n="thAi">Biasanya AI</th></tr></thead>
+      <tbody id="metrics"></tbody>
+    </table></div>
+    <p id="numbers" class="warn" hidden></p>
+    <h3 id="markedTitle"></h3>
+    <div id="marked" class="marked" tabindex="0" role="region" aria-labelledby="markedTitle"></div>
+    <p class="legend"><mark class="word" data-i18n="lgWord">kata khas AI</mark> <mark class="list" data-i18n="lgList">daftar "A, B, dan C"</mark> <mark class="contrast" data-i18n="lgContrast">pola "bukan X melainkan Y"</mark></p>
+  </section>
+
+  <section id="how" class="read">
+    <h2 data-i18n="howTitle">Bagaimana detektor menebak tulisan AI</h2>
+    <p data-i18n="how0">ZeroGPT, GPTZero, dan Pangram tidak membuka modelnya. Yang bisa dipelajari adalah penjelasan resmi mereka, makalah penelitian, dan detektor terbuka yang bekerja dengan cara serupa. Ada tiga cara utama.</p>
+    <h3 data-i18n="how1t">Seberapa mudah kata berikutnya ditebak</h3>
+    <p data-i18n="how1">Model bahasa membaca teks dan menghitung seberapa kaget ia pada setiap kata. Tulisan AI mudah ditebak karena AI memilih kata yang paling mungkin. GPTZero memulai dari sini dengan istilah perplexity dan burstiness.</p>
+    <h3 data-i18n="how2t">Model yang dilatih dari jutaan contoh</h3>
+    <p data-i18n="how2">Ini cara utama sekarang. ZeroGPT menyebut memakai deep learning yang dilatih dari teks internet, pendidikan, dan teks AI buatan sendiri. Pangram melatih modelnya dengan pasangan tulisan manusia dan AI bertopik sama. Model seperti ini tidak punya daftar aturan, jadi mengganti beberapa kata tidak cukup.</p>
+    <h3 data-i18n="how3t">Penilaian per kalimat</h3>
+    <p data-i18n="how3">Setiap kalimat dinilai, lalu digabung menjadi persentase. Karena itu satu dokumen bisa ditandai sebagian saja.</p>
+    <h3 data-i18n="how4t">Kenapa bahasa Indonesia berbeda</h3>
+    <p data-i18n="how4">Dalam uji kami, dua detektor yang dilatih dengan bahasa Inggris hanya menangkap 0 sampai 5 persen teks AI berbahasa Indonesia. Sebaliknya, dua detektor multibahasa menandai 78 sampai 100 persen tulisan manusia. Skor untuk bahasa Indonesia perlu dibaca dengan hati-hati.</p>
+    <p class="sources"><span data-i18n="sources">Sumber:</span> <a href="https://www.zerogpt.com/detection-accuracy">ZeroGPT</a> <a href="https://gptzero.me/technology">GPTZero</a> <a href="https://arxiv.org/abs/2402.14873">Pangram</a> <a href="https://arxiv.org/abs/2310.05130">Fast-DetectGPT</a> <a href="https://arxiv.org/abs/2305.14902">M4</a></p>
+  </section>
+
+  <section id="proof" class="read">
+    <h2 data-i18n="proofTitle">Hasil uji, termasuk yang gagal</h2>
+    <p data-i18n="proof0">Aturan Luwes dijalankan Claude Sonnet pada 24 teks AI baru, 12 per bahasa, dengan topik yang tidak dipakai saat menyusun aturan. Setiap detektor disetel supaya salah menandai sekitar 5 persen blog manusia.</p>
+    <div class="tablewrap"><table id="proofTable">
+      <thead><tr><th scope="col" data-i18n="pDet">Detektor</th><th scope="col" data-i18n="pBefore">Ditandai AI sebelum</th><th scope="col" data-i18n="pAfter">Sesudah</th></tr></thead>
+      <tbody id="proofBody"></tbody>
+    </table></div>
+    <ul>
+      <li data-i18n="lim1">Tidak ada jaminan lolos. Detektor berubah terus, dan yang diuji di sini adalah detektor terbuka, bukan ZeroGPT, GPTZero, atau Turnitin.</li>
+      <li data-i18n="lim2">Detektor Indonesia yang masih menandai 10 dari 12 hasil itu juga salah menandai 44 persen artikel Wikipedia Indonesia, jadi angkanya lemah.</li>
+      <li data-i18n="lim3">Cara paling ampuh tetap menulis draf kasar sendiri. Dari 12 tulisan manusia dalam uji ini, tidak satu pun ditandai detektor terlatih.</li>
+      <li data-i18n="lim4">Baca ulang hasilnya. AI kadang menggeser makna, misalnya "sering" menjadi "biasanya".</li>
+      <li data-i18n="lim5">Kalau kampus atau kantor Anda punya aturan soal AI, skor rendah tidak menggantikan kewajiban mengikutinya.</li>
+    </ul>
+  </section>
+
+  <section id="claude" class="read">
+    <h2 data-i18n="insTitle">Pasang di Claude</h2>
+    <p data-i18n="ins0">Untuk Claude Code, jalankan dua perintah ini di terminal:</p>
+    <pre tabindex="0"><code>claude plugin marketplace add E-Fredrik/luwes
+claude plugin install luwes@luwes-market</code></pre>
+    <p data-i18n="ins1">Setelah itu cukup minta, misalnya "luweskan tulisan ini" atau "make this sound human".</p>
+    <p><span data-i18n="ins2">Untuk Claude di web, unduh berkas skill lalu unggah lewat pengaturan Skills:</span> <a href="skills/luwes/SKILL.md" download data-i18n="insDl">unduh SKILL.md</a></p>
+  </section>
+</main>
+<footer>
+  <p><a href="https://github.com/E-Fredrik/luwes" data-i18n="src">Kode sumber di GitHub</a> <span data-i18n="credit">Berlisensi MIT. Katalog pola bahasa Indonesia terinspirasi dari</span> <a href="https://github.com/adhiprib/humanizer-indonesia">humanizer-indonesia</a> <span data-i18n="credit2">karya Pribadi Mumpuni Adhi (MIT).</span></p>
+</footer>
+</body>
+</html>

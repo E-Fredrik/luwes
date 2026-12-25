@@ -1,0 +1,259 @@
+import { analyze, clean, detectLang, splitSentences, MIN_WORDS } from './skills/luwes/scripts/engine.mjs';
+import { EN, MSG, SAMPLE, PROOF } from './i18n.mjs';
+
+const $ = (id) => document.getElementById(id);
+const draft = $('draft');
+const result = $('result');
+const statusEl = $('status');
+const ID = Object.fromEntries([...document.querySelectorAll('[data-i18n]')].map((e) => [e.dataset.i18n, e.textContent]));
+const PH = Object.fromEntries([...document.querySelectorAll('[data-i18n-ph]')].map((e) => [e.dataset.i18nPh, e.placeholder]));
+const TITLE = document.title;
+
+const store = {
+  get(k) { try { return sessionStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { sessionStorage.setItem(k, v); } catch { /* private mode: work without saving */ } },
+};
+
+let ui = store.get('ui') || ((navigator.language || 'id').toLowerCase().startsWith('id') ? 'id' : 'en');
+const msg = (key, ...args) => { const m = MSG[ui][key]; return typeof m === 'function' ? m(...args) : m; };
+const say = (text, isError = false) => { statusEl.textContent = text; statusEl.classList.toggle('error', isError); };
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+const fmt = (n, d = 0) => n.toLocaleString(ui === 'id' ? 'id-ID' : 'en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+function setUi(next) {
+  ui = next;
+  store.set('ui', ui);
+  document.documentElement.lang = ui;
+  document.title = ui === 'id' ? TITLE : EN.title;
+  for (const e of document.querySelectorAll('[data-i18n]')) e.textContent = (ui === 'id' ? ID : EN)[e.dataset.i18n];
+  for (const e of document.querySelectorAll('[data-i18n-ph]')) e.placeholder = (ui === 'id' ? PH : EN)[e.dataset.i18nPh];
+  for (const b of document.querySelectorAll('[data-ui]')) b.setAttribute('aria-pressed', String(b.dataset.ui === ui));
+  $('proofBody').replaceChildren(...PROOF.map((r) => el('tr', {}, el('th', { scope: 'row', textContent: r[ui] }), el('td', { textContent: msg('of', r.before, 12) }), el('td', { textContent: msg('of', r.after, 12) }))));
+  say('');
+  render();
+}
+
+// ---------- analysis view ----------
+const SVG = 'http://www.w3.org/2000/svg';
+function rhythm(box, text) {
+  const lens = text.split(/\n+/).flatMap(splitSentences).map((s) => (s.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || []).length).filter(Boolean).slice(0, 80);
+  if (!lens.length) { box.replaceChildren(); return; }
+  const svg = document.createElementNS(SVG, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${Math.max(lens.length, 14) * 12} 48`);
+  svg.setAttribute('preserveAspectRatio', 'xMinYMax meet');
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', msg('rhythm', lens.join(', ')));
+  lens.forEach((n, i) => {
+    const h = Math.max(4, Math.min(48, n * 1.2));
+    const r = document.createElementNS(SVG, 'rect');
+    for (const [k, v] of Object.entries({ x: i * 12, y: 48 - h, width: 8, height: h, rx: 3 })) r.setAttribute(k, v);
+    svg.append(r);
+  });
+  box.replaceChildren(svg, el('figcaption', { textContent: msg('rhythmCap') }));
+}
+
+const ROWS = [
+  ['score', 0, () => msg('low'), () => msg('high')],
+  ['variation', 2, () => fmt(0.5, 1), () => fmt(0.27, 2)],
+  ['lists', 0, () => '6', (l) => (l === 'en' ? '19' : '16')],
+  ['commas', 0, (l) => (l === 'en' ? '45' : '49'), (l) => (l === 'en' ? '70' : '73')],
+  ['asides', 0, () => '6', () => '0'],
+  ['aiWords', 0, (l) => (l === 'en' ? '0' : '18'), (l) => (l === 'en' ? '19' : '53')],
+];
+
+const numbersIn = (t) => new Set((t.match(/\d+(?:[.,]\d+)*/g) || []));
+
+function describe(r) {
+  if (!r) return '';
+  if (r.score === null) return msg('short', r.words, MIN_WORDS);
+  return msg('info', r.words, r.sentences, r.score);
+}
+
+function render() {
+  const lang = $('textLang').value || undefined;
+  const a = draft.value.trim() ? analyze(draft.value, lang) : null;
+  const b = result.value.trim() ? analyze(result.value, lang || a?.lang) : null;
+  for (const [box, info, area, r] of [['draftRhythm', 'draftInfo', draft, a], ['resultRhythm', 'resultInfo', result, b]]) {
+    rhythm($(box), r ? area.value : '');
+    $(info).textContent = describe(r);
+  }
+  const show = a || b;
+  $('findings').hidden = !show;
+  if (!show) return;
+  const cell = (r, k, d) => { const v = r && (k === 'score' ? r.score : r.metrics[k]); return v === null || v === undefined ? '-' : fmt(v, d); };
+  $('metrics').replaceChildren(...ROWS.map(([k, d, human, ai]) => el('tr', {},
+    el('th', { scope: 'row', textContent: msg(`m_${k}`) }),
+    ...[cell(a, k, d), cell(b, k, d), human(show.lang), ai(show.lang)].map((t) => el('td', { textContent: t })))));
+
+  const missing = a && b ? [...numbersIn(draft.value)].filter((n) => !numbersIn(result.value).has(n)) : [];
+  const added = a && b ? [...numbersIn(result.value)].filter((n) => !numbersIn(draft.value).has(n)) : [];
+  $('numbers').hidden = !(missing.length || added.length);
+  $('numbers').textContent = [missing.length && msg('missing', missing.slice(0, 12).join('; ')), added.length && msg('added', added.slice(0, 12).join('; '))].filter(Boolean).join(' ');
+
+  const m = b || a;
+  $('markedTitle').textContent = msg(b ? 'markedResult' : 'markedDraft', m.hits.length);
+  const out = [];
+  let pos = 0;
+  for (const h of m.hits) {
+    out.push(m.text.slice(pos, h.start), el('mark', { className: h.type, textContent: h.text }));
+    pos = h.end;
+  }
+  $('marked').replaceChildren(...out, m.text.slice(pos));
+}
+
+let timer;
+const onInput = () => {
+  store.set('draft', draft.value);
+  store.set('result', result.value);
+  clearTimeout(timer);
+  timer = setTimeout(render, 200);
+};
+draft.addEventListener('input', onInput);
+result.addEventListener('input', onInput);
+$('textLang').addEventListener('change', render);
+const setText = (area, value) => { area.value = value; onInput(); clearTimeout(timer); render(); };
+
+// ---------- the rules, shared with the Claude skill ----------
+let rulesCache;
+async function rules() {
+  if (!rulesCache) {
+    const r = await fetch('skills/luwes/SKILL.md');
+    if (!r.ok) throw new Error('rules');
+    rulesCache = (await r.text()).replace(/^---\n[\s\S]*?\n---\n/, '').trim();
+  }
+  const l = $('textLang').value || detectLang(draft.value);
+  const register = $('register').value === 'casual' ? 'casual' : 'formal';
+  return `${rulesCache}\n\nThis time: the text is an AI draft in ${l === 'id' ? 'Indonesian' : 'English'}. Write in a ${register} register.`;
+}
+
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* blocked: fall through */ }
+  const t = el('textarea', { value: text, className: 'offscreen' });
+  document.body.append(t);
+  t.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch { ok = false; }
+  t.remove();
+  return ok;
+}
+
+function needDraft() {
+  if (draft.value.trim()) return false;
+  say(msg('empty'), true);
+  draft.focus();
+  return true;
+}
+
+$('copyPrompt').addEventListener('click', async () => {
+  if (needDraft()) return;
+  try {
+    const text = `${await rules()}\n\nRewrite this text:\n\n${draft.value.trim()}`;
+    say(msg((await copyText(text)) ? 'promptCopied' : 'copyFail'));
+  } catch { say(msg('rulesFail'), true); }
+});
+$('copy').addEventListener('click', async () => {
+  if (!result.value.trim()) return say(msg('noResult'), true);
+  return say(msg((await copyText(result.value)) ? 'copied' : 'copyFail'));
+});
+$('tidy').addEventListener('click', () => {
+  if (needDraft()) return;
+  setText(result, clean(draft.value, { lang: $('textLang').value || undefined, casual: $('register').value === 'casual' }));
+  say(msg(result.value === draft.value ? 'nothing' : 'tidied'));
+});
+$('sample').addEventListener('click', () => { setText(draft, SAMPLE[ui]); setText(result, ''); say(''); });
+$('clear').addEventListener('click', () => { controller?.abort(); setText(draft, ''); setText(result, ''); say(''); draft.focus(); });
+
+// ---------- own API key ----------
+class ApiError extends Error { constructor(kind, detail) { super(kind); this.kind = kind; this.detail = detail; } }
+async function call(url, headers, body, signal) {
+  let r;
+  try {
+    r = await fetch(url, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', ...headers }, body: body && JSON.stringify(body), signal, referrerPolicy: 'no-referrer' });
+  } catch (e) { throw e.name === 'AbortError' || e.name === 'TimeoutError' ? e : new ApiError('network'); }
+  const data = await r.json().catch(() => null);
+  if (r.ok && data) return data;
+  const detail = String(data?.error?.message || r.status).slice(0, 200);
+  if (r.status === 401 || r.status === 403 || /api key not valid/i.test(detail)) throw new ApiError('key');
+  if (r.status === 429) throw new ApiError('limit');
+  throw new ApiError('other', detail);
+}
+
+const PROVIDERS = {
+  claude: {
+    headers: (key) => ({ 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }),
+    async models(key, signal) {
+      const d = await call('https://api.anthropic.com/v1/models?limit=100', this.headers(key), null, signal);
+      return (d.data || []).map((m) => m.id);
+    },
+    prefer: /sonnet/,
+    async run(key, model, system, text, signal) {
+      const d = await call('https://api.anthropic.com/v1/messages', this.headers(key), { model, max_tokens: 16000, system, messages: [{ role: 'user', content: text }] }, signal);
+      return { text: (d.content || []).filter((c) => c.type === 'text').map((c) => c.text).join(''), cut: d.stop_reason === 'max_tokens' };
+    },
+  },
+  gemini: {
+    headers: (key) => ({ 'x-goog-api-key': key }),
+    async models(key, signal) {
+      const d = await call('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', this.headers(key), null, signal);
+      return (d.models || []).filter((m) => m.supportedGenerationMethods?.includes('generateContent') && /gemini/.test(m.name) && !/image|tts|audio|live|embed|robotics|computer/.test(m.name)).map((m) => m.name.replace(/^models\//, ''));
+    },
+    prefer: /flash(?!.*lite)/,
+    async run(key, model, system, text, signal) {
+      const d = await call(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, this.headers(key), { systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text }] }] }, signal);
+      const c = d.candidates?.[0];
+      return { text: (c?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join(''), cut: c?.finishReason === 'MAX_TOKENS' };
+    },
+  },
+};
+
+let controller = null;
+let loadedFor = '';
+const forgetModels = () => { loadedFor = ''; $('model').replaceChildren(); $('modelWrap').hidden = true; };
+$('provider').addEventListener('change', () => { $('key').value = ''; forgetModels(); });
+$('key').addEventListener('input', forgetModels);
+
+$('apiForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  if (controller || needDraft()) return;
+  const key = $('key').value.trim();
+  if (!key || /[^\x21-\x7E]/.test(key)) { say(msg(key ? 'badKey' : 'needKey'), true); $('key').focus(); return; }
+  const p = PROVIDERS[$('provider').value];
+  const mine = new AbortController();
+  controller = mine;
+  let timedOut = false;
+  const limit = setTimeout(() => { timedOut = true; mine.abort(); }, 120000);
+  $('runApi').disabled = true;
+  $('cancelApi').hidden = false;
+  say(msg('working'));
+  try {
+    const id = `${$('provider').value}:${key}`;
+    if (loadedFor !== id) {
+      const models = await p.models(key, mine.signal);
+      if (!models.length) throw new ApiError('noModels');
+      $('model').replaceChildren(...models.map((m) => el('option', { value: m, textContent: m })));
+      $('model').value = models.find((m) => p.prefer.test(m)) || models[0];
+      $('modelWrap').hidden = false;
+      loadedFor = id;
+    }
+    const out = await p.run(key, $('model').value, await rules(), `Rewrite this text:\n\n${draft.value.trim()}`, mine.signal);
+    if (mine.signal.aborted) throw new DOMException('', 'AbortError');
+    if (!out.text.trim()) throw new ApiError('blank');
+    setText(result, out.text.trim());
+    say(msg(out.cut ? 'cut' : 'done'), out.cut);
+  } catch (e) {
+    if (e.name === 'AbortError') say(msg(timedOut ? 'timeout' : 'cancelled'), timedOut);
+    else if (e.message === 'rules') say(msg('rulesFail'), true);
+    else say(msg(`e_${e.kind || 'other'}`, e.detail || ''), true);
+  } finally {
+    clearTimeout(limit);
+    controller = null;
+    $('runApi').disabled = false;
+    $('cancelApi').hidden = true;
+  }
+});
+$('cancelApi').addEventListener('click', () => controller?.abort());
+
+for (const b of document.querySelectorAll('[data-ui]')) b.addEventListener('click', () => setUi(b.dataset.ui));
+draft.value = store.get('draft') || '';
+result.value = store.get('result') || '';
+setUi(ui);
