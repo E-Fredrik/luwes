@@ -1,4 +1,4 @@
-import { analyze, clean, detectLang, splitSentences, MIN_WORDS } from './skills/luwes/scripts/engine.mjs';
+import { analyze, clean, detectLang, missingTerms, secondPassRequest, splitSentences, MIN_WORDS } from './skills/luwes/scripts/engine.mjs';
 import { EN, MSG, SAMPLE, PROOF } from './i18n.mjs';
 
 const $ = (id) => document.getElementById(id);
@@ -28,7 +28,7 @@ function setUi(next) {
   for (const e of document.querySelectorAll('[data-i18n]')) e.textContent = (ui === 'id' ? ID : EN)[e.dataset.i18n];
   for (const e of document.querySelectorAll('[data-i18n-ph]')) e.placeholder = (ui === 'id' ? PH : EN)[e.dataset.i18nPh];
   for (const b of document.querySelectorAll('[data-ui]')) b.setAttribute('aria-pressed', String(b.dataset.ui === ui));
-  $('proofBody').replaceChildren(...PROOF.map((r) => el('tr', {}, el('th', { scope: 'row', textContent: r[ui] }), el('td', { textContent: msg('of', r.before, 12) }), el('td', { textContent: msg('of', r.after, 12) }))));
+  $('proofBody').replaceChildren(...PROOF.map((r) => el('tr', {}, el('th', { scope: 'row', textContent: r[ui] }), ...r.flagged.map((n) => el('td', { textContent: msg('of', n, 18) })))));
   say('');
   render();
 }
@@ -61,6 +61,8 @@ const ROWS = [
   ['aiWords', 0, (l) => (l === 'en' ? '0' : '18'), (l) => (l === 'en' ? '19' : '53')],
 ];
 
+const frozenTerms = () => [...new Set($('freeze').value.split(/[,;\n]/).map((t) => t.trim()).filter(Boolean))].slice(0, 40);
+
 const numbersIn = (t) => new Set((t.match(/\d+(?:[.,]\d+)*/g) || []));
 
 function describe(r) {
@@ -90,6 +92,10 @@ function render() {
   $('numbers').hidden = !(missing.length || added.length);
   $('numbers').textContent = [missing.length && msg('missing', missing.slice(0, 12).join('; ')), added.length && msg('added', added.slice(0, 12).join('; '))].filter(Boolean).join(' ');
 
+  const lost = a && b ? missingTerms(frozenTerms(), draft.value, result.value) : [];
+  $('frozen').hidden = !lost.length;
+  $('frozen').textContent = lost.length ? msg('frozenLost', lost.join('; ')) : '';
+
   const m = b || a;
   $('markedTitle').textContent = msg(b ? 'markedResult' : 'markedDraft', m.hits.length);
   const out = [];
@@ -111,6 +117,7 @@ const onInput = () => {
 draft.addEventListener('input', onInput);
 result.addEventListener('input', onInput);
 $('textLang').addEventListener('change', render);
+$('freeze').addEventListener('input', onInput);
 const setText = (area, value) => { area.value = value; onInput(); clearTimeout(timer); render(); };
 
 // ---------- the rules, shared with the Claude skill ----------
@@ -121,10 +128,18 @@ async function rules() {
     if (!r.ok) throw new Error('rules');
     rulesCache = (await r.text()).replace(/^---\n[\s\S]*?\n---\n/, '').trim();
   }
-  const l = $('textLang').value || detectLang(draft.value);
+  const l = textLang();
   const register = $('register').value === 'casual' ? 'casual' : 'formal';
-  return `${rulesCache}\n\nThis time: the text is an AI draft in ${l === 'id' ? 'Indonesian' : 'English'}. Write in a ${register} register.`;
+  const job = $('origin').value === 'own' ? "the writer's own draft, so do the light edit only," : 'an AI draft';
+  const frozen = frozenTerms();
+  const keep = frozen.length ? ` Frozen words, keep them exactly as written: ${frozen.map((t) => JSON.stringify(t)).join(', ')}.` : '';
+  return `${rulesCache}\n\nThis time: the text is ${job} in ${l === 'id' ? 'Indonesian' : 'English'}. Write in a ${register} register.${keep}`;
 }
+
+const request = () => `${$('origin').value === 'own' ? 'Edit' : 'Rewrite'} this text:\n\n${draft.value.trim()}`;
+
+const textLang = () => $('textLang').value || detectLang(draft.value);
+const secondRequest = (rewrite) => secondPassRequest(draft.value, rewrite, textLang());
 
 async function copyText(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch { /* blocked: fall through */ }
@@ -144,12 +159,16 @@ function needDraft() {
   return true;
 }
 
-$('copyPrompt').addEventListener('click', async () => {
-  if (needDraft()) return;
+async function copyPrompt(body) {
   try {
-    const text = `${await rules()}\n\nRewrite this text:\n\n${draft.value.trim()}`;
-    say(msg((await copyText(text)) ? 'promptCopied' : 'copyFail'));
+    say(msg((await copyText(`${await rules()}\n\n${body}`)) ? 'promptCopied' : 'copyFail'));
   } catch { say(msg('rulesFail'), true); }
+}
+$('copyPrompt').addEventListener('click', () => { if (!needDraft()) copyPrompt(request()); });
+$('copySecond').addEventListener('click', () => {
+  if (needDraft()) return;
+  if (!result.value.trim()) { say(msg('needFirst'), true); return; }
+  copyPrompt(secondRequest(result.value));
 });
 $('copy').addEventListener('click', async () => {
   if (!result.value.trim()) return say(msg('noResult'), true);
@@ -157,7 +176,7 @@ $('copy').addEventListener('click', async () => {
 });
 $('tidy').addEventListener('click', () => {
   if (needDraft()) return;
-  setText(result, clean(draft.value, { lang: $('textLang').value || undefined, casual: $('register').value === 'casual' }));
+  setText(result, clean(draft.value, { lang: $('textLang').value || undefined, casual: $('register').value === 'casual', freeze: frozenTerms() }));
   say(msg(result.value === draft.value ? 'nothing' : 'tidied'));
 });
 $('sample').addEventListener('click', () => { setText(draft, SAMPLE[ui]); setText(result, ''); say(''); });
@@ -221,7 +240,7 @@ $('apiForm').addEventListener('submit', async (ev) => {
   const mine = new AbortController();
   controller = mine;
   let timedOut = false;
-  const limit = setTimeout(() => { timedOut = true; mine.abort(); }, 120000);
+  const limit = setTimeout(() => { timedOut = true; mine.abort(); }, 180000);
   $('runApi').disabled = true;
   $('cancelApi').hidden = false;
   say(msg('working'));
@@ -235,11 +254,16 @@ $('apiForm').addEventListener('submit', async (ev) => {
       $('modelWrap').hidden = false;
       loadedFor = id;
     }
-    const out = await p.run(key, $('model').value, await rules(), `Rewrite this text:\n\n${draft.value.trim()}`, mine.signal);
+    const out = await p.run(key, $('model').value, await rules(), request(), mine.signal);
     if (mine.signal.aborted) throw new DOMException('', 'AbortError');
     if (!out.text.trim()) throw new ApiError('blank');
     setText(result, out.text.trim());
-    say(msg(out.cut ? 'cut' : 'done'), out.cut);
+    if (out.cut || $('origin').value === 'own') { say(msg(out.cut ? 'cut' : 'done'), out.cut); return; }
+    say(msg('working2'));
+    const second = await p.run(key, $('model').value, await rules(), secondRequest(out.text), mine.signal).catch((e) => { if (e.name === 'AbortError') throw e; return null; });
+    if (mine.signal.aborted) throw new DOMException('', 'AbortError');
+    if (second?.text.trim() && !second.cut) { setText(result, second.text.trim()); say(msg('done')); }
+    else say(msg('onlyFirst'), true);
   } catch (e) {
     if (e.name === 'AbortError') say(msg(timedOut ? 'timeout' : 'cancelled'), timedOut);
     else if (e.message === 'rules') say(msg('rulesFail'), true);

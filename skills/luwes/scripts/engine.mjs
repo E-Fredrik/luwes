@@ -55,6 +55,10 @@ const variationOf = (lengths) => {
 };
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// Finds frozen terms that were in the source but are gone from the result.
+export const missingTerms = (terms, source, result) =>
+  terms.filter((t) => new RegExp(wordsRe([t]).source, 'iu').test(source) && !new RegExp(wordsRe([t]).source, 'iu').test(result));
+
 const wordsRe = (arr) =>
   new RegExp(`(?<![\\p{L}\\p{N}'-])(?:${[...arr].sort((a, b) => b.length - a.length).map(escapeRe).join('|')})(?![\\p{L}\\p{N}'-])`, 'giu');
 const RE = Object.fromEntries(Object.entries(HABITS).map(([l, h]) => [l, { ai: wordsRe(h.ai), human: wordsRe(h.human) }]));
@@ -96,6 +100,22 @@ export function analyze(input, lang) {
   }
   hits.sort((a, b) => a.start - b.start);
   return { lang: l, words, sentences: sentences.length, metrics, score, hits, text };
+}
+
+// The request for the skill's second pass: source, current rewrite, and what is still wrong with it.
+export function secondPassRequest(source, rewrite, lang) {
+  const a = analyze(rewrite, lang);
+  const lists = a.hits.filter((h) => h.type === 'list').length;
+  const flagged = [...new Set(a.hits.map((h) => JSON.stringify(h.text)))].join(', ') || 'none';
+  return `Do only the second pass on this rewrite. Output the full corrected rewrite.
+
+SOURCE:
+${source.trim()}
+
+CURRENT REWRITE:
+${rewrite.trim()}
+
+HABITS STILL FOUND: sentence length variation ${a.metrics.variation.toFixed(2)} (people: 0.5 or more), three-item lists ${lists}, flagged: ${flagged}`;
 }
 
 // ---------- safe fixes ----------
@@ -160,7 +180,7 @@ const RULES = {
 const OPEN = '\uE000';
 const CLOSE = '\uE001';
 // Never edited: quotes, links, emails, code, bracketed citations, "(Name, 2020)".
-const PROTECT = /"[^"\n]{1,600}"|“[^”\n]{1,600}”|`[^`\n]+`|https?:\/\/\S+|\S+@\S+\.\S+|\[\d[\d,\s-]*\]|\([^()\n]*\b(?:19|20)\d{2}[a-z]?\b[^()\n]*\)/g;
+const PROTECT = /"[^"\n]{1,600}"|“[^“”\n]{1,600}”|`[^`\n]+`|https?:\/\/\S+|[^\s@]{1,64}@[^\s@]{1,255}\.\S+|\[\d[\d,\s-]*\]|\([^()\n]*\b(?:19|20)\d{2}[a-z]?\b[^()\n]*\)/g;
 
 // Zero-width, bidi, soft-hyphen and private-use characters. Emoji joiners are kept.
 const HIDDEN = /[\u00AD\u200B\u2060\u202A-\u202E\u2066-\u2069\uFEFF\uE000-\uF8FF]|(?<!\p{Extended_Pictographic}\uFE0F?)[\u200C\u200D]/gu;
@@ -195,11 +215,13 @@ function varyRhythm(paragraph, lang) {
   return best && v(best) > v(s) ? best.join(' ') : paragraph;
 }
 
-export function clean(input, { lang, casual = false } = {}) {
+export function clean(input, { lang, casual = false, freeze = [] } = {}) {
   let text = String(input).normalize('NFC').replace(HIDDEN, '').replace(/[\u00A0\u202F]/g, ' ').replace(/\r\n?/g, '\n');
   const l = lang || detectLang(text);
   const kept = [];
-  text = text.replace(PROTECT, (m) => `${OPEN}${kept.push(m) - 1}${CLOSE}`);
+  const protect = (m) => `${OPEN}${kept.push(m) - 1}${CLOSE}`;
+  text = text.replace(PROTECT, protect);
+  if (freeze.length) text = text.replace(wordsRe(freeze), protect);
   const lines = text.split('\n').map((line) => {
     if (!line.trim()) return line;
     let t = line.replace(/\*\*([^*\n]+)\*\*/g, '$1').replace(/’/g, "'");
@@ -219,6 +241,7 @@ export function clean(input, { lang, casual = false } = {}) {
     if (/^\s*(?:#|[-*•]\s|\d+[.)]\s|\|)/.test(t) || wordCount(t) < 25) return t;
     return varyRhythm(t, l);
   });
+  // A frozen word is never inside an earlier placeholder, so one pass restores everything.
   return lines.join('\n').replace(new RegExp(`${OPEN}(\\d+)${CLOSE}`, 'g'), (_, i) => kept[+i]);
 }
 

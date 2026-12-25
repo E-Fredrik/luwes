@@ -61,6 +61,7 @@ textarea:focus-visible { outline-offset: 6px; border-radius: 2px; }
 .controls { padding-block: 2.25rem 1rem; display: grid; gap: 1rem; }
 .settings { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; }
 label { display: grid; gap: 0.2rem; font-size: 0.95rem; min-width: 0; }
+.grow { flex: 1 1 18rem; max-width: 34rem; }
 select, input { font: inherit; min-height: 44px; max-width: 100%; padding: 0.35rem 0.6rem; border: 1px solid var(--soft); border-radius: 8px; background: var(--surface); color: var(--ink); }
 .modes { display: grid; grid-template-columns: 1.15fr 1.25fr 0.9fr; gap: 2rem; padding-top: 0.5rem; }
 .mode { display: flex; flex-direction: column; align-items: flex-start; gap: 0.7rem; min-width: 0; }
@@ -76,6 +77,7 @@ table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nu
 th, td { text-align: left; padding: 0.55rem 1rem 0.55rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 thead th { font-weight: 650; color: var(--soft); }
 tbody th { font-weight: 500; }
+#proofBody td { white-space: nowrap; }
 #metrics td:nth-child(2), #metrics td:nth-child(3) { font-weight: 700; }
 .marked { max-height: 22rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface); border-radius: 10px; padding: 1rem 1.25rem; line-height: 1.8; }
 mark { color: var(--mark-ink); border-radius: 3px; padding: 0.08em 0.2em; background: var(--word); }

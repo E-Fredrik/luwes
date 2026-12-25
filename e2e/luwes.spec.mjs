@@ -85,6 +85,23 @@ test('very long text', async ({ page }) => {
   await expect(status(page)).toContainText('Selesai dirapikan');
 });
 
+test('own writing, frozen words: prompt, tidy and warning', async ({ page }) => {
+  await draft(page).fill(`Peran UMKM sangat krusial. ${SAMPLE.id}`);
+  await page.locator('#origin').selectOption('own');
+  await page.locator('#freeze').fill(' krusial , "UMKM";krusial, ');
+  await page.locator('#copyPrompt').click();
+  await expect(status(page)).toContainText('Prompt disalin');
+  const t = await page.evaluate(() => navigator.clipboard.readText());
+  expect(t).toContain("the writer's own draft, so do the light edit only");
+  expect(t).toContain('Frozen words, keep them exactly as written: "krusial"');
+  expect(t).toContain('Edit this text:');
+  await page.locator('#tidy').click();
+  await expect(result(page)).toHaveValue(/sangat krusial\./);
+  await expect(page.locator('#frozen')).toBeHidden();
+  await result(page).fill(`Peran UMKM sangat penting. ${SAMPLE.id}`);
+  await expect(page.locator('#frozen')).toContainText('hilang di hasil: krusial.');
+});
+
 const mockGemini = async (page, reply, delay = 0) => {
   const seen = [];
   await page.route('https://generativelanguage.googleapis.com/**', async (route) => {
@@ -98,13 +115,15 @@ const mockGemini = async (page, reply, delay = 0) => {
 };
 const ok = (text) => ({ json: { candidates: [{ content: { parts: [{ text: 'hidden plan', thought: true }, { text }] }, finishReason: 'STOP' }] } });
 
-test('own Gemini key: rewrites once even on double click, key never stored', async ({ page }) => {
+test('own Gemini key: exactly two passes even on double click, key never stored', async ({ page }) => {
   const seen = await mockGemini(page, ok('Hasil baru.'), 300);
   await draft(page).fill(SAMPLE.id);
   await page.locator('#key').fill(' test-key-123 ');
   await page.locator('#runApi').dblclick();
   await expect(result(page)).toHaveValue('Hasil baru.');
-  expect(seen).toHaveLength(1);
+  await expect(status(page)).toContainText('Selesai.');
+  expect(seen).toHaveLength(2);
+  expect(seen[1].body.contents[0].parts[0].text).toMatch(/SOURCE:[\s\S]*CURRENT REWRITE:\nHasil baru\.[\s\S]*HABITS STILL FOUND/);
   expect(seen[0].url).toContain('gemini-9-flash:generateContent');
   expect(seen[0].url).not.toContain('test-key');
   expect(seen[0].key).toBe('test-key-123');
@@ -112,6 +131,41 @@ test('own Gemini key: rewrites once even on double click, key never stored', asy
   expect(await page.evaluate(() => JSON.stringify([{ ...sessionStorage }, { ...localStorage }, document.cookie]))).not.toContain('test-key');
   await page.reload();
   await expect(page.locator('#key')).toHaveValue('');
+});
+
+test('second pass fails: first result is kept and said so', async ({ page }) => {
+  let n = 0;
+  await mockGemini(page, ok('Putaran satu.'));
+  await page.route('**/*:generateContent', (route) => (++n === 1 ? route.fallback() : route.fulfill({ status: 503, body: 'busy' })));
+  await draft(page).fill(SAMPLE.id);
+  await page.locator('#key').fill('abc');
+  await page.locator('#runApi').click();
+  await expect(status(page)).toContainText('putaran kedua gagal');
+  await expect(result(page)).toHaveValue('Putaran satu.');
+  await expect(page.locator('#runApi')).toBeEnabled();
+});
+
+test('own writing gets one light pass only', async ({ page }) => {
+  const seen = await mockGemini(page, ok('Disunting ringan.'));
+  await draft(page).fill(SAMPLE.id);
+  await page.locator('#origin').selectOption('own');
+  await page.locator('#key').fill('abc');
+  await page.locator('#runApi').click();
+  await expect(status(page)).toContainText('Selesai.');
+  expect(seen).toHaveLength(1);
+});
+
+test('second-pass prompt needs a first result, then carries both texts', async ({ page }) => {
+  await draft(page).fill(SAMPLE.en);
+  await page.locator('#copySecond').click();
+  await expect(status(page)).toContainText('Isi kotak Hasil dulu');
+  await result(page).fill('It is a crucial tool for reading, writing, and thinking.');
+  await page.locator('#copySecond').click();
+  await expect(status(page)).toContainText('Prompt disalin');
+  const t = await page.evaluate(() => navigator.clipboard.readText());
+  expect(t).toContain('## Second pass');
+  expect(t).toContain('three-item lists 1');
+  expect(t).toContain('"crucial"');
 });
 
 test('own Claude key by keyboard only', async ({ page }) => {
@@ -179,7 +233,7 @@ test('nothing overflows sideways, install section and skill file work', async ({
     await page.getByRole('button', { name: l, exact: true }).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   }
-  await expect(page.locator('#proofBody tr')).toHaveCount(9);
+  await expect(page.locator('#proofBody tr')).toHaveCount(8);
   const r = await request.get(new URL('skills/luwes/SKILL.md', baseURL).href);
   expect(await r.text()).toContain('name: luwes');
 });

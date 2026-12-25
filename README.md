@@ -46,29 +46,38 @@ Same-topic pairs: 176 English and 264 Indonesian. Human text is web text from 20
 
 Old "AI word" lists age badly. In Indonesian, *merupakan*, *adalah* and *hal ini* now point to a **human** writer, while *terasa*, *sederhana*, *sekadar* and *justru* point to current AI.
 
+## What QuillBot does, and what Luwes took from it
+
+QuillBot's terms forbid trying to discover how its models work, and its site refuses automated requests, so the tool itself was not probed or tested. This comes from its help center and independent studies:
+
+- **Method:** mostly word and phrase synonyms, some active/passive changes, sentence structure kept ([UKI study](https://ejournal.uki.ac.id/index.php/jet/article/download/5619/2978/22422), [DAMAGE](https://arxiv.org/abs/2501.03437), which audited 19 such tools).
+- **Controls:** [modes](https://help.quillbot.com/hc/en-us/articles/35854318883351), a synonym slider, [freeze words](https://help.quillbot.com/hc/en-us/articles/35855113357847-What-is-Freeze-Words-in-QuillBot), [compare modes](https://help.quillbot.com/hc/en-us/articles/35855140458391-What-is-Compare-Modes-in-QuillBot).
+
+An imitation of that method (Claude told to swap words sentence by sentence) was run on 12 English texts. The strongest detector still flagged 11 and the second one 10. Luwes therefore rebuilds sentences. It borrows locked words, a light-edit choice for your own writing, and several versions of one sentence.
+
 ## Test results
 
-Claude Sonnet rewrote 24 new AI texts (12 per language, from Haiku, Sonnet and Opus) on topics not used to write the rules. Each detector's cutoff was set so about 5% of human blog posts are wrongly flagged.
+Claude Sonnet rewrote 36 new AI texts (18 per language, from Haiku, Sonnet and Opus) on topics not used to write the rules. Each detector's cutoff was set so about 5% of human blog posts are wrongly flagged. Texts flagged out of 18:
 
-| Detector | Flagged before | After |
-|---|---|---|
-| EN: [desklib](https://huggingface.co/desklib/ai-text-detector-v1.01) (trained, strongest) | 12/12 | 6/12 |
-| EN: [fakespot](https://huggingface.co/fakespot-ai/roberta-base-ai-text-detection-v1) (trained) | 12/12 | 2/12 |
-| EN: Fast-DetectGPT with Qwen2.5-0.5B | 3/12 | 0/12 |
-| EN: word predictability | 7/12 | 1/12 |
-| EN: word choice | 8/12 | 4/12 |
-| ID: our own trained detector (XLM-R) | 10/12 | 10/12 |
-| ID: Fast-DetectGPT with Qwen2.5-0.5B | 3/12 | 0/12 |
-| ID: word predictability | 5/12 | 0/12 |
-| ID: word choice | 11/12 | 4/12 |
+| Detector | Before | One pass | Two passes |
+|---|---|---|---|
+| EN: [desklib](https://huggingface.co/desklib/ai-text-detector-v1.01) (trained, strongest) | 18 | 9 | 4 |
+| EN: [fakespot](https://huggingface.co/fakespot-ai/roberta-base-ai-text-detection-v1) (trained) | 16 | 5 | 3 |
+| EN: Fast-DetectGPT with Qwen2.5-0.5B | 3 | 0 | 0 |
+| EN: word predictability | 10 | 2 | 2 |
+| EN: word choice | 10 | 6 | 6 |
+| ID: Fast-DetectGPT with Qwen2.5-0.5B | 5 | 0 | 0 |
+| ID: word predictability | 9 | 1 | 0 |
+| ID: word choice | 17 | 7 | 4 |
 
 Read these with care:
 
+- **Not fully blind.** After reading the first 12 rewrites, the rules got one fix for shifted meaning and stacked "and"s. Those 12 were then rewritten and scored again.
 - **No guarantee.** Commercial detectors differ and keep changing.
-- **Small sample.** One rewrite per text. Repeat runs on the strongest English detector gave 3 or 4 of 6 on the same texts.
-- The Indonesian trained detector also flags 44% of Indonesian Wikipedia, so its score is weak evidence either way.
+- **Small sample.** Repeat runs on the strongest English detector gave 3 or 4 of 6 on the same texts. On the newest 6 English texts the second pass only moved it from 3 to 2.
+- An Indonesian detector trained for this project is not in the table. It still flagged 10 of 12 one-pass results, but it also flags 44% of Indonesian Wikipedia, so it is weak evidence either way.
 - **Instant tidy barely moves detectors.** Only a full rewrite does.
-- Rewrites sometimes shift the meaning a little. Always compare with the original.
+- Rewrites sometimes shift the meaning a little, and the second pass can read slightly choppy. Always compare with the original.
 - The website's habit score wrongly marked 9 of 156 unseen human texts. Part of its word list came from the same pairs it was fitted on. It is a writing aid, not proof.
 - If your school or employer has a rule about AI use, follow it.
 

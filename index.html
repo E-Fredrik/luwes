@@ -62,19 +62,24 @@
     <div class="settings">
       <label><span data-i18n="textLang">Bahasa naskah</span>
         <select id="textLang"><option value="" data-i18n="auto">Deteksi otomatis</option><option value="id">Indonesia</option><option value="en">English</option></select></label>
+      <label><span data-i18n="origin">Naskah ini</span>
+        <select id="origin"><option value="ai" data-i18n="originAi">Dibuat AI, tulis ulang penuh</option><option value="own" data-i18n="originOwn">Tulisan saya, sunting ringan</option></select></label>
       <label><span data-i18n="register">Gaya</span>
         <select id="register"><option value="formal" data-i18n="formal">Formal (tugas, laporan)</option><option value="casual" data-i18n="casual">Santai (blog, media sosial)</option></select></label>
+      <label class="grow"><span data-i18n="freeze">Kata yang jangan diubah (pisahkan dengan koma)</span>
+        <input id="freeze" type="text" maxlength="500" autocomplete="off" data-i18n-ph="freezePh" placeholder="contoh: literasi digital, UMKM"></label>
     </div>
     <div class="modes">
       <div class="mode main">
         <h3 data-i18n="m1">Lewat chat AI Anda</h3>
-        <p data-i18n="m1d">Gratis dan paling berpengaruh. Salin prompt berisi aturan Luwes dan naskah Anda, tempel ke chat AI mana saja, lalu tempel jawabannya ke kotak Hasil.</p>
+        <p data-i18n="m1d">Gratis dan paling berpengaruh. Salin prompt berisi aturan Luwes dan naskah Anda, tempel ke chat AI mana saja, lalu tempel jawabannya ke kotak Hasil. Setelah itu lakukan putaran kedua untuk memperbaiki sisanya.</p>
         <button type="button" id="copyPrompt" class="primary" data-i18n="m1b">Salin prompt dan naskah</button>
+        <button type="button" id="copySecond" data-i18n="m1c">Salin prompt putaran kedua</button>
         <p class="links"><span data-i18n="openIn">Buka:</span> <a href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">Claude</a> <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT</a> <a href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer">Gemini</a></p>
       </div>
       <form class="mode" id="apiForm" autocomplete="off">
         <h3 data-i18n="m2">Langsung di sini, pakai API key sendiri</h3>
-        <p data-i18n="m2d">Aturannya sama. Key hanya dipakai di tab ini, dikirim langsung ke penyedianya, dan hilang saat halaman ditutup atau dimuat ulang.</p>
+        <p data-i18n="m2d">Aturannya sama, dua putaran sekaligus. Key hanya dipakai di tab ini, dikirim langsung ke penyedianya, dan hilang saat halaman ditutup atau dimuat ulang.</p>
         <div class="settings">
           <label><span data-i18n="provider">Penyedia</span><select id="provider"><option value="gemini">Google Gemini</option><option value="claude">Anthropic Claude</option></select></label>
           <label><span>API key</span><input id="key" type="password" autocomplete="off" spellcheck="false" maxlength="300"></label>
@@ -100,6 +105,7 @@
       <tbody id="metrics"></tbody>
     </table></div>
     <p id="numbers" class="warn" hidden></p>
+    <p id="frozen" class="warn" hidden></p>
     <h3 id="markedTitle"></h3>
     <div id="marked" class="marked" tabindex="0" role="region" aria-labelledby="markedTitle"></div>
     <p class="legend"><mark class="word" data-i18n="lgWord">kata khas AI</mark> <mark class="list" data-i18n="lgList">daftar "A, B, dan C"</mark> <mark class="contrast" data-i18n="lgContrast">pola "bukan X melainkan Y"</mark></p>
@@ -114,23 +120,25 @@
     <p data-i18n="how2">Ini cara utama sekarang. ZeroGPT menyebut memakai deep learning yang dilatih dari teks internet, pendidikan, dan teks AI buatan sendiri. Pangram melatih modelnya dengan pasangan tulisan manusia dan AI bertopik sama. Model seperti ini tidak punya daftar aturan, jadi mengganti beberapa kata tidak cukup.</p>
     <h3 data-i18n="how3t">Penilaian per kalimat</h3>
     <p data-i18n="how3">Setiap kalimat dinilai, lalu digabung menjadi persentase. Karena itu satu dokumen bisa ditandai sebagian saja.</p>
+    <h3 data-i18n="how5t">Kenapa parafrase biasa tidak cukup</h3>
+    <p data-i18n="how5">Menurut beberapa penelitian, QuillBot bekerja per kalimat: sebagian besar menukar kata dan frasa pendek dengan sinonim, kadang mengubah aktif menjadi pasif, sementara susunan kalimatnya tetap. Kami meniru cara itu dengan Claude, bukan menguji QuillBot sendiri. Hasilnya, detektor Inggris terkuat masih menandai 11 dari 12 teks. Luwes menyusun ulang kalimatnya, bukan menukar katanya. Dari QuillBot kami mengambil dua ide yang berguna: kunci kata dan pilihan seberapa banyak yang diubah.</p>
     <h3 data-i18n="how4t">Kenapa bahasa Indonesia berbeda</h3>
     <p data-i18n="how4">Dalam uji kami, dua detektor yang dilatih dengan bahasa Inggris hanya menangkap 0 sampai 5 persen teks AI berbahasa Indonesia. Sebaliknya, dua detektor multibahasa menandai 78 sampai 100 persen tulisan manusia. Skor untuk bahasa Indonesia perlu dibaca dengan hati-hati.</p>
-    <p class="sources"><span data-i18n="sources">Sumber:</span> <a href="https://www.zerogpt.com/detection-accuracy">ZeroGPT</a> <a href="https://gptzero.me/technology">GPTZero</a> <a href="https://arxiv.org/abs/2402.14873">Pangram</a> <a href="https://arxiv.org/abs/2310.05130">Fast-DetectGPT</a> <a href="https://arxiv.org/abs/2305.14902">M4</a></p>
+    <p class="sources"><span data-i18n="sources">Sumber:</span> <a href="https://www.zerogpt.com/detection-accuracy">ZeroGPT</a> <a href="https://gptzero.me/technology">GPTZero</a> <a href="https://arxiv.org/abs/2402.14873">Pangram</a> <a href="https://arxiv.org/abs/2310.05130">Fast-DetectGPT</a> <a href="https://arxiv.org/abs/2305.14902">M4</a> <a href="https://arxiv.org/abs/2501.03437">DAMAGE</a> <a href="https://ejournal.uki.ac.id/index.php/jet/article/download/5619/2978/22422" data-i18n="srcUki">Studi QuillBot (UKI)</a></p>
   </section>
 
   <section id="proof" class="read">
     <h2 data-i18n="proofTitle">Hasil uji, termasuk yang gagal</h2>
-    <p data-i18n="proof0">Aturan Luwes dijalankan Claude Sonnet pada 24 teks AI baru, 12 per bahasa, dengan topik yang tidak dipakai saat menyusun aturan. Setiap detektor disetel supaya salah menandai sekitar 5 persen blog manusia.</p>
+    <p data-i18n="proof0">Aturan Luwes dijalankan Claude Sonnet pada 36 teks AI baru, 18 per bahasa, dengan topik yang tidak dipakai saat menyusun aturan. Setiap detektor disetel supaya salah menandai sekitar 5 persen blog manusia.</p>
     <div class="tablewrap"><table id="proofTable">
-      <thead><tr><th scope="col" data-i18n="pDet">Detektor</th><th scope="col" data-i18n="pBefore">Ditandai AI sebelum</th><th scope="col" data-i18n="pAfter">Sesudah</th></tr></thead>
+      <thead><tr><th scope="col" data-i18n="pDet">Detektor</th><th scope="col" data-i18n="pBefore">Ditandai AI sebelum</th><th scope="col" data-i18n="pOne">Satu putaran</th><th scope="col" data-i18n="pTwo">Dua putaran</th></tr></thead>
       <tbody id="proofBody"></tbody>
     </table></div>
     <ul>
       <li data-i18n="lim1">Tidak ada jaminan lolos. Detektor berubah terus, dan yang diuji di sini adalah detektor terbuka, bukan ZeroGPT, GPTZero, atau Turnitin.</li>
-      <li data-i18n="lim2">Detektor Indonesia yang masih menandai 10 dari 12 hasil itu juga salah menandai 44 persen artikel Wikipedia Indonesia, jadi angkanya lemah.</li>
-      <li data-i18n="lim3">Cara paling ampuh tetap menulis draf kasar sendiri. Dari 12 tulisan manusia dalam uji ini, tidak satu pun ditandai detektor terlatih.</li>
-      <li data-i18n="lim4">Baca ulang hasilnya. AI kadang menggeser makna, misalnya "sering" menjadi "biasanya".</li>
+      <li data-i18n="lim2">Satu detektor Indonesia yang kami latih sendiri tidak masuk tabel. Ia tetap menandai 10 dari 12 hasil satu putaran, tetapi juga salah menandai 44 persen artikel Wikipedia Indonesia, jadi angkanya lemah.</li>
+      <li data-i18n="lim3">Cara paling ampuh tetap menulis draf kasar sendiri. Dari 12 tulisan manusia dalam uji kami, tidak satu pun ditandai detektor terlatih.</li>
+      <li data-i18n="lim4">Baca ulang hasilnya. AI kadang menggeser makna, misalnya "sering" menjadi "biasanya". Setelah dua putaran, beberapa kalimat juga bisa terasa patah-patah.</li>
       <li data-i18n="lim5">Kalau kampus atau kantor Anda punya aturan soal AI, skor rendah tidak menggantikan kewajiban mengikutinya.</li>
     </ul>
   </section>

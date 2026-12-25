@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyze, clean, detectLang, splitSentences } from '../skills/luwes/scripts/engine.mjs';
+import { analyze, clean, detectLang, missingTerms, splitSentences } from '../skills/luwes/scripts/engine.mjs';
 import { SAMPLE, EN, MSG } from '../i18n.mjs';
 import { readFileSync } from 'node:fs';
 
@@ -58,8 +58,15 @@ test('Indonesian fixes', () => {
 });
 
 test('never touches quotes, links, citations or code', () => {
-  const s = 'Kata dia, "Selain itu, ini krusial — sekali." Lihat https://a.id/krusial-x dan (Oleh karena itu, 2020) serta `krusial`.';
+  const s = 'Kata dia, "Selain itu, ini krusial — sekali." Lihat https://a.id/krusial-x dan (Oleh karena itu, 2020) serta `krusial`, surel krusial@contoh.id, “itu krusial sekali”.';
   assert.equal(id(s), s);
+});
+
+test('frozen words survive tidying, and lost ones are reported', () => {
+  const src = 'Peran ini krusial. Selain itu, tetapi juga (a+b) krusialnya.';
+  assert.equal(clean(src, { lang: 'id' }), 'Peran ini penting. Tetapi juga (a+b) krusialnya.');
+  assert.equal(clean(src, { lang: 'id', freeze: ['krusial', '(a+b)', 'tidak ada'] }), 'Peran ini krusial. Tetapi juga (a+b) krusialnya.');
+  assert.deepEqual(missingTerms(['UMKM', 'krusial', 'modal'], 'UMKM krusial', 'umkm penting'), ['krusial']);
 });
 
 test('removes hidden characters but keeps emoji and newlines', () => {
@@ -77,6 +84,7 @@ test('keeps every number and paragraph', () => {
 });
 
 test('worst-case input stays fast', () => {
+  // Each of these takes a few ms. A slow pattern takes seconds.
   for (const s of ['a'.repeat(40000), 'a, '.repeat(13000), 'not only '.repeat(4000), '"'.repeat(20000), '('.repeat(20000), '. '.repeat(20000), 'tidak hanya a '.repeat(2500), 'x\u201c'.repeat(15000)]) {
     const t = performance.now();
     analyze(s);
