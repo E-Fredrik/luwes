@@ -19,7 +19,19 @@ claude plugin install luwes@luwes-market
 
 Then ask: "luweskan tulisan ini" or "make this sound human". You can also name a file: "luweskan esai.pdf".
 
-For Claude on the web, upload [`skills/luwes/SKILL.md`](skills/luwes/SKILL.md) in the Skills settings.
+## Use it as a Mac app
+
+The app shows the same page as the website, plus a one-click rewrite through the Claude Code installed on your Mac. No API key: it uses the account you signed in with, and counts toward its limits.
+
+```bash
+mac/build-app.sh
+```
+
+Then move `mac/Luwes.app` to Applications. Needs macOS 14, Xcode and a signed-in [Claude Code](https://claude.com/claude-code).
+
+## Use it in Claude on the web
+
+Upload [`skills/luwes/SKILL.md`](skills/luwes/SKILL.md) in the Skills settings.
 
 ## How AI detectors decide
 
@@ -90,6 +102,7 @@ Read these with care:
 | `skills/luwes/scripts/pdf.mjs` | Prints the text of a PDF, for the plugin |
 | `files.mjs` | Reads PDF, DOCX, ODT and TXT in the browser |
 | `vendor/pdfjs/` | [pdf.js](https://github.com/mozilla/pdf.js) 6.5.438 by Mozilla, unchanged (Apache 2.0) |
+| `mac/` | The Mac app: a Swift window around the same page. Tests: `mac/build-app.sh debug && mac/tests/run.sh` |
 | `index.html`, `app.mjs`, `i18n.mjs`, `style.css` | The website, no build step |
 
 ```bash
@@ -102,7 +115,7 @@ Tests: `npm test` and `npm run e2e` (needs Google Chrome).
 
 ## Privacy
 
-The site has no server, tracking or cookies. Your draft, and any file you open, stays in the browser tab unless you use an API key, in which case it goes straight to Google or Anthropic. The key is never saved.
+The site has no server, tracking or cookies. Your draft, and any file you open, stays in the browser tab unless you use an API key, in which case it goes straight to Google or Anthropic. The key is never saved. The Mac app sends the draft to Claude through Claude Code, with no tools and no saved session.
 
 ## Credits
 

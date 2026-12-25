@@ -31,6 +31,24 @@ export const EN = {
   src: 'Source code on GitHub', credit: 'MIT licensed. The Indonesian pattern catalogue was inspired by', credit2: 'by Pribadi Mumpuni Adhi (MIT).',
 };
 
+// Inside the Mac app the same page rewrites through Claude Code, so a few texts differ.
+export const APP = {
+  id: {
+    m2: 'Lewat Claude Code di Mac ini', m2d: 'Satu klik, dua putaran, tanpa API key. Memakai akun Claude yang sudah masuk di Claude Code dan ikut menghabiskan kuotanya. Naskah dikirim ke Claude. API key sendiri juga bisa dipakai lewat pilihan Penyedia.',
+    m3d: 'Tanpa AI, langsung di Mac ini. Membuang frasa klise, tanda pisah, dan karakter tersembunyi. Cocok untuk bersih-bersih, tetapi dalam pengujian hampir tidak mengubah skor detektor.',
+    draftPh: 'Tempel teks di sini, atau tarik berkas PDF, Word, ODT, atau TXT ke jendela ini. Minimal 60 kata supaya bisa dinilai.',
+    fileDone: (f, n) => `${f} sudah masuk${n ? ` (${n} halaman)` : ''}. Hanya teksnya yang diambil, tanpa format dan gambar. Cek sekilas, lalu klik Tulis ulang.`,
+    resultPh: 'Klik Tulis ulang dan hasilnya muncul di sini. Jawaban dari chat AI lain juga bisa ditempel untuk dibandingkan.',
+  },
+  en: {
+    m2: 'With Claude Code on this Mac', m2d: 'One click, both passes, no API key. It uses the Claude account signed in to Claude Code and counts toward its limits. Your draft is sent to Claude. You can also use your own API key by changing the provider.',
+    m3d: 'No AI, runs on this Mac. Removes stock phrases, dashes and hidden characters. Good for cleaning up, but in testing it barely changed detector scores.',
+    draftPh: 'Paste text here, or drop a PDF, Word, ODT or TXT file onto this window. At least 60 words are needed for a score.',
+    fileDone: (f, n) => `${f} is loaded${n ? ` (${n} ${n === 1 ? 'page' : 'pages'})` : ''}. Only the text was taken, without formatting or pictures. Give it a quick check, then click Rewrite.`,
+    resultPh: 'Click Rewrite and the result appears here. You can also paste an answer from another chat AI to compare.',
+  },
+};
+
 export const MSG = {
   id: {
     of: (a, b) => `${a} dari ${b}`,
@@ -54,8 +72,8 @@ export const MSG = {
     needKey: 'Isi API key dulu.', badKey: 'API key berisi karakter yang tidak wajar. Salin ulang dari halaman penyedianya.',
     needFirst: 'Isi kotak Hasil dulu dengan jawaban putaran pertama.',
     working: 'Putaran 1 dari 2: menulis ulang.', working2: 'Putaran 2 dari 2: memperbaiki kebiasaan yang tersisa.', onlyFirst: 'Putaran pertama selesai, tetapi putaran kedua gagal. Hasil putaran pertama tetap ada di kotak Hasil.', done: 'Selesai. Baca ulang dan cocokkan dengan naskah asli.', cut: 'Hasil terpotong karena naskahnya terlalu panjang. Coba per bagian.',
-    cancelled: 'Dibatalkan.', timeout: 'Tidak ada jawaban setelah lima menit. Coba lagi atau pilih model lain.',
-    e_network: 'Tidak bisa menghubungi penyedia. Periksa koneksi internet.', e_key: 'API key ditolak. Periksa key dan penyedianya.', e_limit: 'Kuota key ini habis atau permintaan terlalu sering. Coba lagi nanti.', e_noModels: 'Key ini tidak punya model yang bisa dipakai.', e_blank: 'Model tidak memberi jawaban. Coba model lain.', e_other: (d) => `Penyedia menolak permintaan: ${d}`,
+    cancelled: 'Dibatalkan.', timeout: (n) => `Tidak ada jawaban setelah ${n} menit. Coba lagi atau pilih model lain.`,
+    e_network: 'Tidak bisa menghubungi penyedia. Periksa koneksi internet.', e_key: 'API key ditolak. Periksa key dan penyedianya.', e_limit: 'Kuota key ini habis atau permintaan terlalu sering. Coba lagi nanti.', e_noModels: 'Key ini tidak punya model yang bisa dipakai.', e_blank: 'Model tidak memberi jawaban. Coba model lain.', e_noCli: 'Claude Code tidak ditemukan di Mac ini. Pasang dulu dari claude.com/claude-code, lalu coba lagi.', e_login: 'Claude Code belum masuk. Buka Terminal, jalankan claude, ketik /login, lalu coba lagi.', e_cli: (d) => `Claude Code berhenti: ${d}`, e_other: (d) => `Penyedia menolak permintaan: ${d}`,
   },
   en: {
     of: (a, b) => `${a} of ${b}`,
@@ -79,8 +97,8 @@ export const MSG = {
     needKey: 'Enter an API key first.', badKey: 'The API key has unexpected characters. Copy it again from the provider.',
     needFirst: 'Put the first answer in the Result box first.',
     working: 'Pass 1 of 2: rewriting.', working2: 'Pass 2 of 2: fixing the habits that are left.', onlyFirst: 'The first pass worked but the second one failed. The first result is still in the Result box.', done: 'Done. Read it through and compare it with your draft.', cut: 'The result was cut off because the draft is too long. Try one part at a time.',
-    cancelled: 'Cancelled.', timeout: 'No answer after five minutes. Try again or pick another model.',
-    e_network: 'Could not reach the provider. Check your internet connection.', e_key: 'The API key was rejected. Check the key and the provider.', e_limit: 'This key is out of quota or sending too many requests. Try again later.', e_noModels: 'This key has no usable models.', e_blank: 'The model gave no answer. Try another model.', e_other: (d) => `The provider refused the request: ${d}`,
+    cancelled: 'Cancelled.', timeout: (n) => `No answer after ${n} minutes. Try again or pick another model.`,
+    e_network: 'Could not reach the provider. Check your internet connection.', e_key: 'The API key was rejected. Check the key and the provider.', e_limit: 'This key is out of quota or sending too many requests. Try again later.', e_noModels: 'This key has no usable models.', e_blank: 'The model gave no answer. Try another model.', e_noCli: 'Claude Code was not found on this Mac. Install it from claude.com/claude-code and try again.', e_login: 'Claude Code is not signed in. Open Terminal, run claude, type /login, then try again.', e_cli: (d) => `Claude Code stopped: ${d}`, e_other: (d) => `The provider refused the request: ${d}`,
   },
 };
 

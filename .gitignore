@@ -5,3 +5,5 @@ graphify-out/
 .DS_Store
 .claude/
 CLAUDE.md
+.build/
+mac/*.app

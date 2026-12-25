@@ -1,13 +1,17 @@
 import { analyze, clean, detectLang, missingTerms, secondPassRequest, splitSentences, MIN_WORDS } from './skills/luwes/scripts/engine.mjs';
 import { readFile } from './files.mjs';
-import { EN, MSG, SAMPLE, PROOF } from './i18n.mjs';
+import { EN as EN_WEB, APP, MSG, SAMPLE, PROOF } from './i18n.mjs';
+
+// Present only inside the Mac app: runs the Claude Code that is installed there.
+const claudeCode = window.webkit?.messageHandlers?.claudeCode;
 
 const $ = (id) => document.getElementById(id);
 const draft = $('draft');
 const result = $('result');
 const statusEl = $('status');
-const ID = Object.fromEntries([...document.querySelectorAll('[data-i18n]')].map((e) => [e.dataset.i18n, e.textContent]));
-const PH = Object.fromEntries([...document.querySelectorAll('[data-i18n-ph]')].map((e) => [e.dataset.i18nPh, e.placeholder]));
+const ID = { ...Object.fromEntries([...document.querySelectorAll('[data-i18n]')].map((e) => [e.dataset.i18n, e.textContent])), ...(claudeCode && APP.id) };
+const EN = { ...EN_WEB, ...(claudeCode && APP.en) };
+const PH = { ...Object.fromEntries([...document.querySelectorAll('[data-i18n-ph]')].map((e) => [e.dataset.i18nPh, e.placeholder])), ...(claudeCode && APP.id) };
 const TITLE = document.title;
 
 const store = {
@@ -15,8 +19,9 @@ const store = {
   set(k, v) { try { sessionStorage.setItem(k, v); } catch { /* private mode: work without saving */ } },
 };
 
-let ui = store.get('ui') || ((navigator.language || 'id').toLowerCase().startsWith('id') ? 'id' : 'en');
-const msg = (key, ...args) => { const m = MSG[ui][key]; return typeof m === 'function' ? m(...args) : m; };
+const savedUi = () => { try { return localStorage.getItem('ui'); } catch { return null; } };
+let ui = savedUi() || ((navigator.language || 'id').toLowerCase().startsWith('id') ? 'id' : 'en');
+const msg = (key, ...args) => { const m = (claudeCode && APP[ui][key]) || MSG[ui][key]; return typeof m === 'function' ? m(...args) : m; };
 const say = (text, isError = false) => { statusEl.textContent = text; statusEl.classList.toggle('error', isError); };
 const fileSay = (text, isError = false) => { $('fileNote').textContent = text; $('fileNote').classList.toggle('error', isError); };
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
@@ -24,7 +29,7 @@ const fmt = (n, d = 0) => n.toLocaleString(ui === 'id' ? 'id-ID' : 'en-US', { mi
 
 function setUi(next) {
   ui = next;
-  store.set('ui', ui);
+  try { localStorage.setItem('ui', ui); } catch { /* private mode: ask again next time */ }
   document.documentElement.lang = ui;
   document.title = ui === 'id' ? TITLE : EN.title;
   for (const e of document.querySelectorAll('[data-i18n]')) e.textContent = (ui === 'id' ? ID : EN)[e.dataset.i18n];
@@ -236,6 +241,22 @@ async function call(url, headers, body, signal) {
 }
 
 const PROVIDERS = {
+  cli: {
+    models: async () => ['sonnet', 'opus', 'haiku'],
+    prefer: /sonnet/,
+    async run(_key, model, rules, text, signal) {
+      signal.throwIfAborted();
+      const id = `${Date.now()}-${Math.random()}`;
+      const stop = () => claudeCode.postMessage({ id, cancel: 'yes' });
+      signal.addEventListener('abort', stop, { once: true });
+      try {
+        const out = await claudeCode.postMessage({ id, model, rules, text });
+        signal.throwIfAborted();
+        if (out.error) throw new ApiError(out.error, out.detail);
+        return out;
+      } finally { signal.removeEventListener('abort', stop); }
+    },
+  },
   claude: {
     headers: (key) => ({ 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }),
     async models(key, signal) {
@@ -266,33 +287,46 @@ const PROVIDERS = {
 let controller = null;
 let loadedFor = '';
 const forgetModels = () => { loadedFor = ''; $('model').replaceChildren(); $('modelWrap').hidden = true; };
-$('provider').addEventListener('change', () => { $('key').value = ''; forgetModels(); });
+const needsKey = () => $('provider').value !== 'cli';
+async function loadModels(key, signal) {
+  const id = `${$('provider').value}:${key}`;
+  if (loadedFor === id) return;
+  const p = PROVIDERS[$('provider').value];
+  const models = await p.models(key, signal);
+  if (!models.length) throw new ApiError('noModels');
+  $('model').replaceChildren(...models.map((m) => el('option', { value: m, textContent: m })));
+  $('model').value = models.find((m) => p.prefer.test(m)) || models[0];
+  $('modelWrap').hidden = false;
+  loadedFor = id;
+}
+function pickProvider() {
+  $('key').value = '';
+  forgetModels();
+  $('keyWrap').hidden = !needsKey();
+  if (!needsKey()) loadModels('');
+}
+$('provider').addEventListener('change', pickProvider);
 $('key').addEventListener('input', forgetModels);
 
 $('apiForm').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   if (controller || needDraft()) return;
   const key = $('key').value.trim();
-  if (!key || /[^\x21-\x7E]/.test(key)) { say(msg(key ? 'badKey' : 'needKey'), true); $('key').focus(); return; }
+  if (needsKey() && (!key || /[^\x21-\x7E]/.test(key))) { say(msg(key ? 'badKey' : 'needKey'), true); $('key').focus(); return; }
   const p = PROVIDERS[$('provider').value];
   const mine = new AbortController();
   controller = mine;
   let timedOut = false;
-  const wait = () => setTimeout(() => { timedOut = true; mine.abort(); }, 300000);
+  // A 5,000-word essay through Claude Code can need more than five minutes.
+  const minutes = needsKey() ? 5 : 10;
+  const wait = () => setTimeout(() => { timedOut = true; mine.abort(); }, minutes * 60000);
   let limit = wait();
   $('runApi').disabled = true;
   $('cancelApi').hidden = false;
+  $('busy').hidden = false;
   say(msg('working'));
   try {
-    const id = `${$('provider').value}:${key}`;
-    if (loadedFor !== id) {
-      const models = await p.models(key, mine.signal);
-      if (!models.length) throw new ApiError('noModels');
-      $('model').replaceChildren(...models.map((m) => el('option', { value: m, textContent: m })));
-      $('model').value = models.find((m) => p.prefer.test(m)) || models[0];
-      $('modelWrap').hidden = false;
-      loadedFor = id;
-    }
+    await loadModels(key, mine.signal);
     const out = await p.run(key, $('model').value, await rules(), request(), mine.signal);
     if (mine.signal.aborted) throw new DOMException('', 'AbortError');
     if (!out.text.trim()) throw new ApiError('blank');
@@ -306,7 +340,7 @@ $('apiForm').addEventListener('submit', async (ev) => {
     if (second?.text.trim() && !second.cut) { setText(result, second.text.trim()); say(msg('done')); }
     else say(msg('onlyFirst'), true);
   } catch (e) {
-    if (e.name === 'AbortError') say(msg(timedOut ? 'timeout' : 'cancelled'), timedOut);
+    if (e.name === 'AbortError') say(msg(timedOut ? 'timeout' : 'cancelled', minutes), timedOut);
     else if (e.message === 'rules') say(msg('rulesFail'), true);
     else say(msg(`e_${e.kind || 'other'}`, e.detail || ''), true);
   } finally {
@@ -314,9 +348,23 @@ $('apiForm').addEventListener('submit', async (ev) => {
     controller = null;
     $('runApi').disabled = false;
     $('cancelApi').hidden = true;
+    $('busy').hidden = true;
   }
 });
 $('cancelApi').addEventListener('click', () => controller?.abort());
+
+if (claudeCode) {
+  document.documentElement.classList.add('app');
+  $('provider').prepend(el('option', { value: 'cli', textContent: 'Claude Code' }));
+  $('provider').value = 'cli';
+  pickProvider();
+  // One click next to the result, instead of a form further down.
+  $('apiForm').parentElement.prepend($('apiForm'));
+  $('runApi').setAttribute('form', 'apiForm');
+  $('runApi').classList.add('primary');
+  $('copyPrompt').classList.remove('primary');
+  $('copy').before($('runApi'), $('cancelApi'));
+}
 
 for (const b of document.querySelectorAll('[data-ui]')) b.addEventListener('click', () => setUi(b.dataset.ui));
 draft.value = store.get('draft') || '';

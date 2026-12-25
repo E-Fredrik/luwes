@@ -54,6 +54,7 @@
         <h2 id="resultLabel" data-i18n="result">Hasil</h2>
         <button type="button" class="quiet" id="copy" data-i18n="copy">Salin hasil</button>
       </div>
+      <progress id="busy" aria-labelledby="resultLabel" hidden></progress>
       <textarea id="result" maxlength="60000" spellcheck="false" aria-labelledby="resultLabel" aria-describedby="resultInfo" data-i18n-ph="resultPh" placeholder="Hasilnya muncul di sini. Jawaban dari Claude, ChatGPT, atau Gemini juga bisa ditempel di sini untuk dibandingkan."></textarea>
       <figure class="rhythm" id="resultRhythm"></figure>
       <p class="info" id="resultInfo"></p>
@@ -85,7 +86,7 @@
         <p data-i18n="m2d">Aturannya sama, dua putaran sekaligus. Key hanya dipakai di tab ini, dikirim langsung ke penyedianya, dan hilang saat halaman ditutup atau dimuat ulang.</p>
         <div class="settings">
           <label><span data-i18n="provider">Penyedia</span><select id="provider"><option value="gemini">Google Gemini</option><option value="claude">Anthropic Claude</option></select></label>
-          <label><span>API key</span><input id="key" type="password" autocomplete="off" spellcheck="false" maxlength="300"></label>
+          <label id="keyWrap"><span>API key</span><input id="key" type="password" autocomplete="off" spellcheck="false" maxlength="300"></label>
           <label id="modelWrap" hidden><span data-i18n="model">Model</span><select id="model"></select></label>
         </div>
         <button type="submit" id="runApi" data-i18n="m2b">Tulis ulang</button>

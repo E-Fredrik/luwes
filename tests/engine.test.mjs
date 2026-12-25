@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { analyze, clean, detectLang, missingTerms, splitSentences } from '../skills/luwes/scripts/engine.mjs';
-import { SAMPLE, EN, MSG } from '../i18n.mjs';
+import { APP, SAMPLE, EN, MSG } from '../i18n.mjs';
 import { readFileSync } from 'node:fs';
 
 test('detects language', () => {
@@ -105,4 +105,5 @@ test('both interface languages have every string', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   for (const [, k] of html.matchAll(/data-i18n(?:-ph)?="(\w+)"/g)) assert.ok(EN[k], `EN.${k}`);
   assert.deepEqual(Object.keys(MSG.id).sort(), Object.keys(MSG.en).sort());
+  assert.deepEqual(Object.keys(APP.id).sort(), Object.keys(APP.en).sort());
 });
